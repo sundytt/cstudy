@@ -3,16 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>墨韵笔顺 · 汉字笔画顺序挑战</title>
-  <!-- Tailwind CSS -->
+  <title>墨韵笔顺 · 汉字笔画顺序挑战（6年级）</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Hanzi Writer 汉字笔顺库 -->
   <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
-  <!-- 书法与中文衬线字体 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
-
   <style>
     :root {
       --paper-bg: #F8F5EE;
@@ -24,17 +20,11 @@
       --gold-accent: #C59B48;
       --jade-green: #2E6F5E;
     }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       background-color: var(--paper-bg);
       color: var(--ink-black);
       font-family: 'Noto Serif SC', 'PingFang SC', 'Microsoft YaHei', serif;
-      /* 宣纸细腻纹理 */
       background-image: 
         radial-gradient(rgba(180, 165, 140, 0.14) 1px, transparent 0),
         radial-gradient(rgba(160, 145, 120, 0.1) 1px, transparent 0);
@@ -44,23 +34,14 @@
       overflow-x: hidden;
       user-select: none;
     }
-
-    .font-calligraphy {
-      font-family: 'Ma Shan Zheng', 'KaiTi', 'STKaiti', cursive, serif;
-    }
-
-    /* 传统米字格容器 */
+    .font-calligraphy { font-family: 'Ma Shan Zheng', 'KaiTi', 'STKaiti', cursive, serif; }
     .mizige-box {
       position: relative;
       background-color: #FFFDF9;
       border: 3px solid var(--cinnabar-red);
-      box-shadow: 
-        0 10px 28px -6px rgba(45, 35, 20, 0.14),
-        inset 0 0 24px rgba(200, 62, 55, 0.05);
-      touch-action: none; /* 防止移动端手写时页面滑动 */
+      box-shadow: 0 10px 28px -6px rgba(45, 35, 20, 0.14), inset 0 0 24px rgba(200, 62, 55, 0.05);
+      touch-action: none;
     }
-
-    /* 米字格内部边框装饰 */
     .mizige-box::before {
       content: '';
       position: absolute;
@@ -69,8 +50,6 @@
       pointer-events: none;
       z-index: 1;
     }
-
-    /* SVG 米字格辅助线 */
     .mizige-grid-svg {
       position: absolute;
       inset: 0;
@@ -79,8 +58,6 @@
       pointer-events: none;
       z-index: 1;
     }
-
-    /* Hanzi Writer 目标层 */
     #character-target {
       position: relative;
       z-index: 2;
@@ -89,8 +66,6 @@
       cursor: crosshair;
       touch-action: none;
     }
-
-    /* 写错笔画时的轻柔抖动动画 */
     @keyframes gentleShake {
       0%, 100% { transform: translateX(0); }
       20% { transform: translateX(-6px); }
@@ -98,147 +73,92 @@
       60% { transform: translateX(-4px); }
       80% { transform: translateX(4px); }
     }
-
     .shake-error {
       animation: gentleShake 0.36s ease-in-out;
       border-color: #E11D48 !important;
       box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.18), 0 10px 25px rgba(225, 29, 72, 0.15) !important;
     }
-
-    /* 写对整字的印章盖章动效 */
     @keyframes stampPop {
       0% { transform: scale(2.2) rotate(-18deg); opacity: 0; }
       60% { transform: scale(0.92) rotate(-8deg); opacity: 1; }
       80% { transform: scale(1.04) rotate(-10deg); opacity: 1; }
       100% { transform: scale(1) rotate(-9deg); opacity: 1; }
     }
-
-    .stamp-animate {
-      animation: stampPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    /* 呼吸光晕提示 */
+    .stamp-animate { animation: stampPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     @keyframes pulseSoft {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.55; }
     }
-    .loading-pulse {
-      animation: pulseSoft 1.5s infinite ease-in-out;
-    }
-
-    /* 按钮水墨按压质感 */
-    .ink-btn {
-      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    .ink-btn:active {
-      transform: scale(0.96);
-    }
-
-    /* 自定义滚动条（用于关卡弹窗） */
-    ::-webkit-scrollbar {
-      width: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #EFECE4;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #C4B9A8;
-      border-radius: 4px;
-    }
+    .loading-pulse { animation: pulseSoft 1.5s infinite ease-in-out; }
+    .ink-btn { transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1); }
+    .ink-btn:active { transform: scale(0.96); }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #EFECE4; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb { background: #C4B9A8; border-radius: 4px; }
   </style>
 </head>
 <body class="flex flex-col justify-between py-2 px-3 sm:py-4 sm:px-6 max-w-2xl mx-auto">
 
-  <!-- 顶部导航与关卡状态栏 -->
+  <!-- 顶部导航 -->
   <header class="w-full bg-[#FCFBF7]/90 backdrop-blur-sm border border-[#E5DEC9] rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 shadow-sm">
     <div class="flex items-center justify-between gap-2">
-      <!-- 左侧标题与关卡选择触发 -->
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#C83E37] text-[#FCFBF7] flex items-center justify-center font-calligraphy text-xl sm:text-2xl shadow-sm shrink-0">
-          墨
-        </div>
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#C83E37] text-[#FCFBF7] flex items-center justify-center font-calligraphy text-xl sm:text-2xl shadow-sm shrink-0">墨</div>
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-base font-bold tracking-wide text-[#1E1C1A]">墨韵笔顺</h1>
-            <span id="level-badge" class="text-[11px] sm:text-xs px-2 py-0.5 rounded-full bg-[#F3EDE0] text-[#8C6D3F] border border-[#E2D5BC] font-semibold">
-              第一关
-            </span>
+            <span id="level-badge" class="text-[11px] sm:text-xs px-2 py-0.5 rounded-full bg-[#F3EDE0] text-[#8C6D3F] border border-[#E2D5BC] font-semibold">一年级</span>
           </div>
           <div class="mt-0.5 flex items-center gap-2">
             <button id="btn-open-levels" class="flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#C83E37] hover:text-[#A62E28] transition">
-              <span id="level-title">基础高频字</span>
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-              </svg>
+              <span id="level-title">一年级 · 基础写字</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
             </button>
-            <button id="btn-random-5" title="从常用3000字库随机抽取5个字" class="ink-btn px-2 py-0.5 rounded-md bg-[#C83E37]/10 hover:bg-[#C83E37]/20 text-[#C83E37] border border-[#C83E37]/30 text-[11px] font-semibold">
-              🎲 换5个常用字
+            <button id="btn-random-5" title="从本年级字库随机抽取5个字" class="ink-btn px-2 py-0.5 rounded-md bg-[#C83E37]/10 hover:bg-[#C83E37]/20 text-[#C83E37] border border-[#C83E37]/30 text-[11px] font-semibold">
+              🎲 本年级随机5字
             </button>
           </div>
         </div>
       </div>
-
-      <!-- 右侧繁体字徽章与音效开关 -->
       <div class="flex items-center gap-2 sm:gap-3">
         <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#F4EFE4] border border-[#E2D9C5] text-xs text-[#6B655E]">
-          <span>简繁对照</span>
+          <span>6年级可切换</span>
           <span class="text-[#C83E37] font-bold">·</span>
-          <span>常用3000字</span>
+          <span>常用字扩展</span>
         </div>
-        <!-- 音效开关按钮 -->
         <button id="btn-sound" title="开关音效" class="ink-btn p-2 rounded-xl bg-[#F4EFE4] hover:bg-[#EAE2D1] text-[#3A352F] border border-[#E2D9C5]">
-          <!-- 开启图标 -->
-          <svg id="icon-sound-on" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
-          </svg>
-          <!-- 静音图标 -->
-          <svg id="icon-sound-off" class="w-4 h-4 sm:w-5 sm:h-5 hidden text-[#9E9589]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
-          </svg>
+          <svg id="icon-sound-on" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" /></svg>
+          <svg id="icon-sound-off" class="w-4 h-4 sm:w-5 sm:h-5 hidden text-[#9E9589]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" /></svg>
         </button>
       </div>
     </div>
-
-    <!-- 本关 5 字印章进度条 -->
     <div class="mt-2.5 pt-2 border-t border-[#EFECE4] flex items-center justify-between gap-2">
       <span class="text-[11px] sm:text-xs text-[#6B655E] font-medium shrink-0">本关进度：</span>
-      <div id="word-progress-dots" class="flex items-center gap-1.5 sm:gap-2.5 flex-1 justify-center">
-        <!-- JS 动态渲染 5 个汉字印章圆点 -->
-      </div>
+      <div id="word-progress-dots" class="flex items-center gap-1.5 sm:gap-2.5 flex-1 justify-center"></div>
       <span id="word-index-text" class="text-xs font-bold text-[#C83E37] shrink-0">第 1 / 5 字</span>
     </div>
   </header>
 
-  <!-- 中部核心区域：汉字信息卡片 + 米字格书写区 -->
+  <!-- 中部核心区域 -->
   <main class="flex-1 flex flex-col items-center justify-center my-2 sm:my-3 gap-2.5 sm:gap-3.5 w-full">
-    
-    <!-- 汉字拼音、繁体对照与释义卡片 -->
     <div class="w-full bg-[#FCFBF7] border border-[#E5DEC9] rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 shadow-sm flex items-center justify-between gap-2.5 sm:gap-3">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-        <!-- 简体拼音展示 -->
         <div class="flex flex-col items-center justify-center bg-[#F6F1E6] border border-[#E6DCC8] rounded-xl px-2.5 py-1 shrink-0">
           <span id="char-pinyin" class="text-xs sm:text-sm font-bold text-[#C83E37] tracking-wider">rén</span>
           <span id="char-preview" class="text-lg sm:text-xl font-bold text-[#1E1C1A] leading-tight">人</span>
         </div>
-        <!-- 对应繁体字对照框 -->
         <div id="trad-box" class="flex flex-col items-center justify-center bg-[#FDF8F6] border border-[#E8D5CE] rounded-xl px-2.5 py-1 shrink-0">
           <span id="trad-label" class="text-[10px] sm:text-[11px] font-semibold text-[#8A8277] leading-tight">繁体字</span>
           <span id="char-trad" class="text-lg sm:text-xl font-bold text-[#6B655E] leading-tight">人</span>
         </div>
-        <!-- 组词、部首与笔顺要点 -->
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 sm:gap-2">
             <span id="char-radical" class="text-[11px] px-1.5 py-0.5 rounded bg-[#EFE9DC] text-[#7A633E] font-medium shrink-0">部首：人</span>
             <span id="char-words" class="text-xs sm:text-sm font-semibold text-[#2C2824] truncate">组词：人民 · 人才</span>
           </div>
-          <p id="char-tip" class="text-[11px] sm:text-xs text-[#6B655E] mt-0.5 line-clamp-1">
-            要点：先撇后捺，撇画舒展，捺画有脚
-          </p>
+          <p id="char-tip" class="text-[11px] sm:text-xs text-[#6B655E] mt-0.5 line-clamp-1">要点：先撇后捺，撇画舒展，捺画有脚</p>
         </div>
       </div>
-
-      <!-- 当前笔画进度 -->
       <div class="flex flex-col items-end shrink-0">
         <span class="text-[11px] text-[#7A7267]">笔画进度</span>
         <div class="flex items-baseline gap-0.5 mt-0.5">
@@ -250,143 +170,93 @@
       </div>
     </div>
 
-    <!-- 动态提示横幅（温和报错 / 鼓励提示） -->
     <div id="feedback-banner" class="w-full py-1.5 px-3 rounded-xl text-center text-xs sm:text-sm font-medium bg-[#F3EDE0] text-[#5C5346] border border-[#E5DAC3] transition-all duration-200">
       请在下方米字格中按正确笔顺描红书写
     </div>
 
-    <!-- 居中大号米字格手写画布 -->
     <div class="relative flex items-center justify-center w-full">
       <div id="mizige-container" class="mizige-box rounded-2xl overflow-hidden transition-all duration-200" style="width: min(74vw, 310px); height: min(74vw, 310px);">
-        <!-- 传统米字格红色虚线背景 -->
         <svg class="mizige-grid-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-          <!-- 横中线 -->
           <line x1="0" y1="50" x2="100" y2="50" stroke="#C83E37" stroke-width="0.6" stroke-dasharray="2.2,2.2" stroke-opacity="0.45" />
-          <!-- 竖中线 -->
           <line x1="50" y1="0" x2="50" y2="100" stroke="#C83E37" stroke-width="0.6" stroke-dasharray="2.2,2.2" stroke-opacity="0.45" />
-          <!-- 左上到右下斜线 -->
           <line x1="0" y1="0" x2="100" y2="100" stroke="#C83E37" stroke-width="0.5" stroke-dasharray="2.2,2.2" stroke-opacity="0.32" />
-          <!-- 右上到左下斜线 -->
           <line x1="100" y1="0" x2="0" y2="100" stroke="#C83E37" stroke-width="0.5" stroke-dasharray="2.2,2.2" stroke-opacity="0.32" />
         </svg>
-
-        <!-- 加载状态遮罩（CDN 缓慢或切换汉字时显示） -->
         <div id="canvas-loader" class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#FFFDF9]/90 text-[#6B655E]">
           <div class="w-8 h-8 border-2 border-[#C83E37] border-t-transparent rounded-full animate-spin mb-2"></div>
           <span id="loader-text" class="text-xs font-medium loading-pulse">正在研墨加载字帖...</span>
         </div>
-
-        <!-- Hanzi Writer 交互绘制容器 -->
         <div id="character-target"></div>
-
-        <!-- 完成当前字时的红色印章反馈 -->
-        <div id="char-complete-stamp" class="hidden pointer-events-none absolute bottom-3 right-3 z-20 px-2.5 py-1 border-2 border-[#C83E37] rounded-lg bg-[#FFFDF9]/90 text-[#C83E37] font-calligraphy text-lg sm:text-xl shadow-sm">
-          笔顺无误
-        </div>
+        <div id="char-complete-stamp" class="hidden pointer-events-none absolute bottom-3 right-3 z-20 px-2.5 py-1 border-2 border-[#C83E37] rounded-lg bg-[#FFFDF9]/90 text-[#C83E37] font-calligraphy text-lg sm:text-xl shadow-sm">笔顺无误</div>
       </div>
     </div>
   </main>
 
-  <!-- 底部操作工具栏 -->
+  <!-- 底部工具栏 -->
   <footer class="w-full bg-[#FCFBF7] border border-[#E5DEC9] rounded-2xl p-2.5 sm:p-3 shadow-sm">
     <div class="grid grid-cols-3 gap-2 sm:gap-3">
-      <!-- 按钮 1：提示下一笔 -->
       <button id="btn-hint-stroke" class="ink-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2.5 px-2 rounded-xl bg-[#F4EFE4] hover:bg-[#EAE1CE] text-[#3A352F] border border-[#E0D5BE] font-semibold text-xs sm:text-sm">
-        <svg class="w-4 h-4 text-[#C59B48]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-        </svg>
+        <svg class="w-4 h-4 text-[#C59B48]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" /></svg>
         <span>提示下一笔</span>
       </button>
-
-      <!-- 按钮 2：演示笔顺 -->
       <button id="btn-animate-char" class="ink-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2.5 px-2 rounded-xl bg-[#C83E37] hover:bg-[#B2322B] text-white shadow-sm font-semibold text-xs sm:text-sm">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
         <span>演示笔顺</span>
       </button>
-
-      <!-- 按钮 3：清空重来 -->
       <button id="btn-reset-char" class="ink-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2.5 px-2 rounded-xl bg-[#F4EFE4] hover:bg-[#EAE1CE] text-[#3A352F] border border-[#E0D5BE] font-semibold text-xs sm:text-sm">
-        <svg class="w-4 h-4 text-[#2E6F5E]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-        </svg>
+        <svg class="w-4 h-4 text-[#2E6F5E]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
         <span>清空重来</span>
       </button>
     </div>
   </footer>
 
-  <!-- 弹窗 1：关卡选择模态框 -->
+  <!-- 年级选择弹窗 -->
   <div id="modal-levels" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs">
     <div class="bg-[#FCFBF7] border-2 border-[#D9CEB8] rounded-3xl w-full max-w-md max-h-[82dvh] flex flex-col shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-[#EAE2D3] flex items-center justify-between bg-[#F7F3E8]">
         <div>
-          <h2 class="text-lg font-bold text-[#1E1C1A]">选择闯关章节</h2>
-          <p class="text-xs text-[#6B655E] mt-0.5">精选现代汉语常用3000字，每关5字</p>
+          <h2 class="text-lg font-bold text-[#1E1C1A]">选择年级</h2>
+          <p class="text-xs text-[#6B655E] mt-0.5">按小学1-6年级写字重点组织，每关随机5字练习</p>
         </div>
         <button id="btn-close-levels" class="p-2 rounded-full hover:bg-[#EAE1CE] text-[#5C5346]">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
       </div>
-      <!-- 顶部随机抽字入口 -->
       <div class="px-4 pt-3 pb-1">
         <button id="btn-modal-random" class="ink-btn w-full p-3 rounded-2xl bg-gradient-to-r from-[#C83E37] to-[#B03029] text-white shadow-sm flex items-center justify-between">
           <div class="text-left">
-            <div class="font-bold text-sm flex items-center gap-1.5">
-              <span>🎲 常用3000字 · 无限随机挑战</span>
-            </div>
-            <div class="text-[11px] text-white/85 mt-0.5">每次从 150+ 高频常用汉字库中随机抽取 5 个字</div>
+            <div class="font-bold text-sm flex items-center gap-1.5"><span>🎲 全库随机挑战</span></div>
+            <div class="text-[11px] text-white/85 mt-0.5">从全部年级常用字中随机抽取5个字</div>
           </div>
           <span class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-lg shrink-0">立即开局</span>
         </button>
       </div>
-      <div id="levels-list" class="p-4 pt-2 overflow-y-auto space-y-2.5">
-        <!-- JS 动态生成关卡卡片 -->
-      </div>
+      <div id="levels-list" class="p-4 pt-2 overflow-y-auto space-y-2.5"></div>
     </div>
   </div>
 
-  <!-- 弹窗 2：古风通关文牒结算界面 -->
+  <!-- 通关弹窗 -->
   <div id="modal-victory" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
     <div class="bg-[#FCFBF7] border-2 border-[#C83E37] rounded-3xl w-full max-w-md p-5 sm:p-6 text-center shadow-2xl relative overflow-hidden">
-      <!-- 顶部印章装饰 -->
-      <div class="inline-flex items-center justify-center px-4 py-1.5 rounded-xl bg-[#C83E37] text-[#FCFBF7] font-calligraphy text-2xl sm:text-3xl shadow-md mb-2.5 transform -rotate-3 tracking-widest">
-        通关大吉
-      </div>
-      <h2 id="victory-level-name" class="text-lg sm:text-xl font-bold text-[#1E1C1A]">第一关 · 基础高频字</h2>
+      <div class="inline-flex items-center justify-center px-4 py-1.5 rounded-xl bg-[#C83E37] text-[#FCFBF7] font-calligraphy text-2xl sm:text-3xl shadow-md mb-2.5 transform -rotate-3 tracking-widest">通关大吉</div>
+      <h2 id="victory-level-name" class="text-lg sm:text-xl font-bold text-[#1E1C1A]">一年级 · 基础写字</h2>
       <p class="text-xs text-[#2E6F5E] font-semibold mt-1">笔顺全对 · 五字皆成</p>
-
-      <!-- 本关 5 字简繁对照复习卡片 -->
       <div class="my-4 bg-[#F7F3E9] border border-[#E4D9C5] rounded-2xl p-3">
         <span class="text-[11px] text-[#7A7267] font-medium block mb-2.5">本关五字 · 简繁对照复习</span>
-        <div id="victory-chars" class="grid grid-cols-5 gap-1.5 sm:gap-2">
-          <!-- JS 动态填充 -->
-        </div>
+        <div id="victory-chars" class="grid grid-cols-5 gap-1.5 sm:gap-2"></div>
       </div>
-
-      <!-- 底部操作按钮 -->
       <div class="flex gap-3">
-        <button id="btn-replay-level" class="ink-btn flex-1 py-2.5 px-3 rounded-xl bg-[#F3EDE0] hover:bg-[#E7DEC9] text-[#3A352F] border border-[#DFD3BC] font-semibold text-sm">
-          再练一遍
-        </button>
-        <button id="btn-next-level" class="ink-btn flex-1 py-2.5 px-3 rounded-xl bg-[#C83E37] hover:bg-[#B03029] text-white font-semibold text-sm shadow-md">
-          挑战下一关
-        </button>
+        <button id="btn-replay-level" class="ink-btn flex-1 py-2.5 px-3 rounded-xl bg-[#F3EDE0] hover:bg-[#E7DEC9] text-[#3A352F] border border-[#DFD3BC] font-semibold text-sm">再练一遍</button>
+        <button id="btn-next-level" class="ink-btn flex-1 py-2.5 px-3 rounded-xl bg-[#C83E37] hover:bg-[#B03029] text-white font-semibold text-sm shadow-md">挑战下一年级</button>
       </div>
     </div>
   </div>
 
   <script>
-    /**
-     * ============================================================================
-     * 1. 现代汉语常用 3000 字精选池（150 个高频常用字，含精准繁体字对照）
-     * ============================================================================
-     */
+    // ========== 1. 常用字数据（扩展版） + 6年级字库 ==========
+    // 已有完整元数据的高频字（在原150基础上继续扩充）
     const COMMON_3000_POOL = [
-      // 基础高频与自然
+      // 原有 + 补充高频（保持结构）
       { char: "人", trad: "人", pinyin: "rén", radical: "人", words: "人民 · 人才", tip: "先撇后捺，撇画舒展，捺画有脚" },
       { char: "大", trad: "大", pinyin: "dà", radical: "大", words: "大小 · 大家", tip: "先横，再撇，最后捺画舒展" },
       { char: "天", trad: "天", pinyin: "tiān", radical: "大", words: "天空 · 今天", tip: "先写上两横（上短下长），再写撇、捺" },
@@ -407,7 +277,6 @@
       { char: "土", trad: "土", pinyin: "tǔ", radical: "土", words: "土地 · 泥土", tip: "先短横，再竖画，最后长横托底" },
       { char: "田", trad: "田", pinyin: "tián", radical: "田", words: "田野 · 农田", tip: "先外框竖、横折，再写内部横、竖，最后封口" },
       { char: "石", trad: "石", pinyin: "shí", radical: "石", words: "石头 · 宝石", tip: "横、长撇，下部写「口」" },
-      // 国家学习与高频简繁代表字
       { char: "中", trad: "中", pinyin: "zhōng", radical: "丨", words: "中国 · 中间", tip: "先写「口」字（竖、横折、横），最后一笔长竖贯穿" },
       { char: "国", trad: "國", pinyin: "guó", radical: "囗", words: "国家 · 中国", tip: "全包围：先外框（竖、横折），写完内部「玉」再底横封口" },
       { char: "学", trad: "學", pinyin: "xué", radical: "子", words: "学习 · 学生", tip: "先写上三点（点、点、撇）与秃宝盖，再写下部「子」" },
@@ -442,7 +311,6 @@
       { char: "头", trad: "頭", pinyin: "tóu", radical: "大", words: "头发 · 开头", tip: "点、点、横、撇、长点" },
       { char: "买", trad: "買", pinyin: "mǎi", radical: "乙", words: "买卖 · 购买", tip: "横钩、点、点、横、撇、长点" },
       { char: "卖", trad: "賣", pinyin: "mài", radical: "十", words: "买卖 · 外卖", tip: "上部「十」，下部「买」（横钩、点、点、横、撇、点）" },
-      // 易错笔顺高频常用字
       { char: "九", trad: "九", pinyin: "jiǔ", radical: "乙", words: "九月 · 九十", tip: "易错点：先写撇，第二笔再写横折弯钩" },
       { char: "力", trad: "力", pinyin: "lì", radical: "力", words: "力量 · 努力", tip: "易错点：先写横折钩，第二笔再写撇" },
       { char: "方", trad: "方", pinyin: "fāng", radical: "方", words: "方向 · 地方", tip: "易错点：点、横之后，先写横折钩，最后一笔才是撇" },
@@ -459,7 +327,6 @@
       { char: "西", trad: "西", pinyin: "xī", radical: "西", words: "西方 · 西瓜", tip: "横、竖、横折、撇、竖弯、横封口" },
       { char: "南", trad: "南", pinyin: "nán", radical: "十", words: "南方 · 指南", tip: "横、竖、竖、横折钩、点、撇、横、横、竖" },
       { char: "成", trad: "成", pinyin: "chéng", radical: "戈", words: "成功 · 成长", tip: "横、撇、横折钩、斜钩、撇、点" },
-      // 交际与常用动词
       { char: "你", trad: "你", pinyin: "nǐ", radical: "亻", words: "你好 · 你们", tip: "左单人旁（撇、竖），右「尔」撇、横钩、竖钩、点、点" },
       { char: "我", trad: "我", pinyin: "wǒ", radical: "戈", words: "我们 · 自我", tip: "撇、横、竖钩、提、斜钩、撇、点，斜钩要舒展" },
       { char: "他", trad: "他", pinyin: "tā", radical: "亻", words: "他们 · 其他", tip: "左单人旁，右「也」先横折钩，再竖，最后竖弯钩" },
@@ -487,7 +354,6 @@
       { char: "远", trad: "遠", pinyin: "yuǎn", radical: "辶", words: "远方 · 遥远", tip: "先写右上「元」，最后写走之底（点、横折折撇、平捺）" },
       { char: "边", trad: "邊", pinyin: "biān", radical: "辶", words: "旁边 · 边疆", tip: "先写右上「力」，最后写走之底（点、横折折撇、平捺）" },
       { char: "达", trad: "達", pinyin: "dá", radical: "辶", words: "到达 · 表达", tip: "先写右上「大」，最后写走之底（点、横折折撇、平捺）" },
-      // 包围结构与生活常见字
       { char: "家", trad: "家", pinyin: "jiā", radical: "宀", words: "家庭 · 大家", tip: "宝盖头（点、点、横钩）后写「豕」" },
       { char: "字", trad: "字", pinyin: "zì", radical: "子", words: "汉字 · 写字", tip: "上宝盖头，下「子」（横撇、弯钩、横）" },
       { char: "园", trad: "園", pinyin: "yuán", radical: "囗", words: "花园 · 公园", tip: "先外框（竖、横折），再写内部「元」，最后底横封口" },
@@ -564,223 +430,152 @@
       { char: "黄", trad: "黃", pinyin: "huáng", radical: "黄", words: "黄色 · 黄河", tip: "草字头变形、横、由字框、撇、点" },
       { char: "黑", trad: "黑", pinyin: "hēi", radical: "黑", words: "黑色 · 黑板", tip: "竖、横折、点、撇、横、竖、横、下四点" },
       { char: "齐", trad: "齊", pinyin: "qí", radical: "齐", words: "整齐 · 齐全", tip: "点、横、撇、捺、左竖撇、右竖" }
+      // 可继续按同样格式添加更多字……
     ];
 
-    // 快速建立字符查找表
     const CHAR_DICT = {};
-    COMMON_3000_POOL.forEach(item => {
-      CHAR_DICT[item.char] = item;
-    });
+    COMMON_3000_POOL.forEach(item => { CHAR_DICT[item.char] = item; });
 
     function getCharInfo(ch) {
-      return CHAR_DICT[ch] || { char: ch, trad: ch, pinyin: "zì", radical: "部首", words: `${ch}字`, tip: "按标准笔顺书写" };
+      return CHAR_DICT[ch] || { char: ch, trad: ch, pinyin: "·", radical: "常用", words: `${ch}字`, tip: "按标准笔顺书写，注意起笔与收笔" };
     }
 
-    /**
-     * ============================================================================
-     * 2. 7 大精选常用字主题关卡（每关 5 个高频常用 3000 字）
-     * ============================================================================
-     */
-    const FIXED_LEVELS_DATA = [
-      {
-        id: 1,
-        badge: "第一关",
-        title: "基础高频字",
-        desc: "常用3000字最核心的高频独体字",
-        chars: ["人", "大", "天", "水", "火"].map(getCharInfo)
-      },
-      {
-        id: 2,
-        badge: "第二关",
-        title: "日常高频字",
-        desc: "日常生活中出现频率最高的精选汉字",
-        chars: ["中", "国", "学", "生", "好"].map(getCharInfo)
-      },
-      {
-        id: 3,
-        badge: "第三关",
-        title: "笔顺易错·入门",
-        desc: "攻克日常极易写反笔顺的高频常用字",
-        chars: ["九", "力", "方", "万", "义"].map(getCharInfo)
-      },
-      {
-        id: 4,
-        badge: "第四关",
-        title: "笔顺易错·进阶",
-        desc: "细节决定正统笔顺，挑战经典易错常用字",
-        chars: ["必", "母", "长", "片", "区"].map(getCharInfo)
-      },
-      {
-        id: 5,
-        badge: "第五关",
-        title: "左右结构高频",
-        desc: "遵循从左到右规律的高频交际常用字",
-        chars: ["你", "他", "们", "说", "话"].map(getCharInfo)
-      },
-      {
-        id: 6,
-        badge: "第六关",
-        title: "上下与包围高频",
-        desc: "掌握先上后下、先外后内再封口法则",
-        chars: ["家", "字", "园", "回", "同"].map(getCharInfo)
-      },
-      {
-        id: 7,
-        badge: "第七关",
-        title: "常用进阶挑战",
-        desc: "精选笔法灵动、结构优美的高频常用字",
-        chars: ["龙", "飞", "成", "感", "谢"].map(getCharInfo)
-      }
+    // ========== 2. 6 个年级字库（基于部编版写字重点整理 + 高频补充） ==========
+    // 一年级：基础独体 + 高频常用
+    const GRADE_1_CHARS = "一二三四五六七八九十人大小上下土个八入天火文儿无口日中了子门月不开目耳头米见白田电也长山出飞马鸟云公车牛羊小少巾牙尺毛卜又心风力手水广升足走方半巴业本平书自已东西回片皮生里果几用鱼今正雨两瓜衣来年左右万丁冬百齐说话朋友春高你们红绿花草爷节岁亲的行古声多处知忙洗认扫真父母爸全关写完家看着画笑兴会妈奶午合放收女太气早去亮和语千李秀香听唱连远定向以后更主意总先干赶起明净同工专才级队蚂蚁前空房网诗林童黄闭立是朵美我叶机她他送过时让吗吧虫往得很河姐借呢呀哪谁怕跟凉量最园因为脸阳光可石办法找许别到那都吓叫再象像做点照沙海桥竹军苗井乡面忘想念王从边这进道贝原男爱虾跑吹地快乐老师短对冷淡热情拉把给活种吃练习苦学非常问间伙伴共汽分要没位孩选北南江湖秋只星雪帮请就球玩跳桃树刚兰各坐座带急名发成晚动新有在什么变条".split("");
+
+    // 二年级：日常 + 结构字
+    const GRADE_2_CHARS = "宜实色华谷金尽层丰壮波浪灯作字苹丽劳尤其区巨它安块站已甲豆识纷经如好娃洼于首枝枫记刘胡戏棋钢观弹琴养休伸甜歌院除息您牵困员青宁室样校切教响班欠元包钟叹哈迟闹及身仔细次外计怦礼加夕与川州台争民族亿洁欢祖旗帜庆曲央交市旁优阴坛城国图申匹互京泪洋拥抱相扬讲打指接惊故侯奇寸落补拔功助取所信沿拾际蛙错答还言每治棵挂哇怪慢怎思穿弯比服浅漂啦啊夫表示号汗伤吸极串免告诉狐狸猴颗斤折挑根独满容易采背板椅但傍清消由术吐注课铅笔桌景拿坏松扎抓祝福句幸之令布直当第现期轮路丑永饥饱温贫富户亚角周床病始张寻哭良食双体操场份粉昨晴姑娘妹读舟乘音客何汪丛牢拍护保物鸡猫羽领捉理跃蹦灵晨失觉扔掉眼睛纸船久乎至死腰捡粒被并夜喜重味轻刻群卫运宇宙航舰冲晒池浮灾害黑器岸纹洞影倒游圆围杯件住须能飘必事历史灭克化代孙植厂产介农科技纺织诗村童碧妆绿丝剪冲寻姑娘吐柳荡桃杏鲜邮递员原叔局堆礼邓植格引注满休息锋昨冒留弯背洒温暖能桌味买具甘甜菜劳匹妹波纹像景恋舍求州湾岛峡民族谊齐奋贴街舟艾敬转团热闹贝壳甲骨钱币与财关烧茄烤鸭肉鸡蛋炒饭彩梦森拉结苹般精灵伞姨".split("");
+
+    // 三年级及以后：进一步扩展高频 + 原易错字
+const GRADE_3_CHARS = (
+  // 三年级上册写字表核心
+  "晨绒球汉艳服装扮读静停粗影落荒笛舞狂罚假互所够猜扬臂" +
+  "寒径斜霜赠刘盖菊残君橙送挑铺泥晶紧院印排列规则乱棕迟" +
+  "盒颜料票飘争仙淡闻梨勾曲丰冷离等剩斧砍谷柴煤油诉睁接" +
+  "旅咱怜救命拼扫胃管刚流泪算洞准备暴墙壁饿蜘蛛漂撞饱晒" +
+  "搭亲父沙啦响羽翠嘴悄吞哦捕蒲英盛耍喊欠钓而察拢趣喜睡" +
+  "断楚至孤帆饮初镜未磨遥银盘富优浅错岩虾挺鼓数厚宝贵" +
+  "滨灰渔遍躺载靠栽亚夏除踩洁孔雀功裙简蜡烛伸板颗奶偷乎咬" +
+  // 三年级下册写字表核心
+  "融燕鸳鸯惠崇芦芽梅溪泛减凑拂集聚形掠偶尔沾倦闲纤痕" +
+  "瓣蓬胀裂姿势仿佛随蹈止守株待宋耕触颈释其骄傲谦虚懦弱" +
+  "提尘讶捧代价鹿塘映欣赏匀致配传哎狮追叹符欲魂借酒何" +
+  "牧兄独异佳伟录保存约验阿欧洲社赵省县匠设计史创举且" +
+  "智慧历芬芳内醒寿苏强示昆修建组蜜蜂辨阻跨括检查确误" +
+  "途陌宇宙淌秘密栋梯铃乘绪篇越状狐狸腰零巧套麻烦悠椅" +
+  "泡沫冰凌提棒状狐狸丁零巧克力肠继续抬秘密墨染竿腾碎" +
+  "拔浪葫爽蘑菇表胆鬼理夺骂仇差付倍虽件皂廊碗若透娇扯" +
+  "仰串越婴希呈幻蜡烛诱润乘芒剑普通模型宁宫汪险参攻推" +
+  "迅速退铁煤镇秒腿达缝箱夸歪承袖衬衫负泄艺橱改蕉扣嚷" +
+  "溜筒董婆脊贼莫颠胶旋纵核妻爹犁折困牲府罢涨"
+).split("").filter(c => c.trim().length === 1);
+
+    const GRADE_4_CHARS = "潮称盐笼罩蒙薄雾昂沸贯旧恢灿烂竿茫桨规律支株缝隙耀梢寂莫腊浑疑虎占铺均匀叠茎柄触痕逐宅蔽弃毫遇择址穴掘搜倾扒抛溢允墙牌添训覆凝辣酷愉拆融剩伐煤颈郑厉剧餐倘饮侍脾蹲供邻性格凭贪职痒稿踩梅蛇跌撞辟崇旋嘉砖隔屯堡垒仗扶智慧魄殿廊柱杂拆亭庭潭螺谙澜瑕攀峦泰骆驼罗障兀绵浙桐簇浓臀稍额擦蜿蜒乳据源".split("");
+
+    const GRADE_5_CHARS = "宜某昼憎范刹镶裹泻镀润杰截溢则燃缘溜货奏衡诵杖超肌拘耽误哲仪悼逝餐枣毯陡醋饺拌擦眨宵旦燃戚贩摊轿骆驼浒腊粥腻栗咽匙灌搅稠嘟熬褐缸脏筷宫侯素章盈脉栖鸦惧凄寞宴乏籍聊栅控贷剔袭覆稍藏挪徘徊蒸媚蚁叨绊谅耽揉绽惆怅搓惶吻偎逝络锤凿焚阀避屉僻瞅靴魔刑哼砖执绞革彻迁泰迫批鼎标牺炊援射俱弗矣辩脆拦怖蟋蟀诞澡械授涡逆纬砂庚域锲".split("");
+
+    const GRADE_6_CHARS = "醋饺拌擦眨宵旦燃戚贩摊轿骆驼浒腊粥腻栗咽匙灌搅稠嘟熬褐缸脏筷宫侯素章盈脉栖鸦惧凄寞宴乏籍聊栅控贷剔袭覆稍藏挪徘徊蒸媚蚁叨绊谅耽揉绽惆怅搓惶吻偎逝络锤凿焚阀避屉僻瞅靴魔刑哼砖执绞革彻迁泰迫批鼎标牺炊援射俱弗矣辩脆拦怖蟋蟀诞澡械授涡逆纬砂庚域锲毯陡缀幽雅案拙薄糊恍惚德鹊婆蝉崖渡寇冀副榴".split("");
+
+    // 去重并生成年级数据
+    function uniqueChars(arr) {
+      return [...new Set(arr.filter(c => c && c.length === 1))];
+    }
+
+    const GRADE_LEVELS = [
+      { id: 1, badge: "一年级", title: "一年级 · 基础写字", desc: "部编版一年级写字重点 + 高频独体字", chars: uniqueChars(GRADE_1_CHARS).map(getCharInfo) },
+      { id: 2, badge: "二年级", title: "二年级 · 日常常用", desc: "二年级写字表 + 左右结构高频字", chars: uniqueChars(GRADE_2_CHARS).map(getCharInfo) },
+      { id: 3, badge: "三年级", title: "三年级 · 结构进阶", desc: "三年级重点字 + 易错笔顺", chars: uniqueChars(GRADE_3_CHARS).map(getCharInfo) },
+      { id: 4, badge: "四年级", title: "四年级 · 综合提升", desc: "四年级写字重点 + 常用扩展", chars: uniqueChars(GRADE_4_CHARS).map(getCharInfo) },
+      { id: 5, badge: "五年级", title: "五年级 · 高级常用", desc: "五年级重点 + 次常用扩展", chars: uniqueChars(GRADE_5_CHARS).map(getCharInfo) },
+      { id: 6, badge: "六年级", title: "六年级 · 冲刺巩固", desc: "六年级写字表 + 易错复习", chars: uniqueChars(GRADE_6_CHARS).map(getCharInfo) }
     ];
 
-    // 当前生效的关卡数据（支持固定关卡与随机 5 字关卡）
-    let activeLevel = FIXED_LEVELS_DATA[0];
+    // 当前生效关卡（年级模式 or 全库随机）
+    let activeLevel = GRADE_LEVELS[0];
 
-    /**
-     * ============================================================================
-     * 3. Web Audio API 合成中国风音效（无需外部音频文件）
-     * ============================================================================
-     */
+    // ========== 3. 音效引擎（保持不变） ==========
     class SoundEngine {
-      constructor() {
-        this.enabled = true;
-        this.ctx = null;
-      }
-
+      constructor() { this.enabled = true; this.ctx = null; }
       init() {
         if (!this.ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) {
-            this.ctx = new AudioCtx();
-          }
+          if (AudioCtx) this.ctx = new AudioCtx();
         }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
-        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
       }
-
-      // 写对一笔：清脆木鱼 / 古筝泛音（五声音阶随机或随笔画递增）
       playStrokeCorrect(strokeNum = 0) {
-        if (!this.enabled) return;
-        this.init();
-        if (!this.ctx) return;
-
-        // 中国五声音阶频率 (C5, D5, E5, G5, A5, C6)
+        if (!this.enabled) return; this.init(); if (!this.ctx) return;
         const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
         const freq = pentatonic[strokeNum % pentatonic.length];
-
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
-
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, now);
         osc.frequency.exponentialRampToValueAtTime(freq * 1.01, now + 0.18);
-
         gain.gain.setValueAtTime(0.001, now);
         gain.gain.linearRampToValueAtTime(0.18, now + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-
-        osc.start(now);
-        osc.stop(now + 0.25);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.25);
       }
-
-      // 写错一笔：低沉温和的木鼓提示音
       playStrokeWrong() {
-        if (!this.enabled) return;
-        this.init();
-        if (!this.ctx) return;
-
+        if (!this.enabled) return; this.init(); if (!this.ctx) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
-
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(190, now);
         osc.frequency.exponentialRampToValueAtTime(125, now + 0.22);
-
         gain.gain.setValueAtTime(0.001, now);
         gain.gain.linearRampToValueAtTime(0.2, now + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-
-        osc.start(now);
-        osc.stop(now + 0.26);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.26);
       }
-
-      // 完成单个汉字：双音古筝和弦
       playWordComplete() {
-        if (!this.enabled) return;
-        this.init();
-        if (!this.ctx) return;
-
-        const notes = [523.25, 659.25, 783.99]; // C5 - E5 - G5
+        if (!this.enabled) return; this.init(); if (!this.ctx) return;
+        const notes = [523.25, 659.25, 783.99];
         notes.forEach((freq, idx) => {
           const now = this.ctx.currentTime + idx * 0.07;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
-
           osc.type = 'sine';
           osc.frequency.setValueAtTime(freq, now);
-
           gain.gain.setValueAtTime(0.001, now);
           gain.gain.linearRampToValueAtTime(0.16, now + 0.02);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-
-          osc.start(now);
-          osc.stop(now + 0.46);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.46);
         });
       }
-
-      // 关卡全部通关：喜庆五声音阶上行琶音
       playLevelVictory() {
-        if (!this.enabled) return;
-        this.init();
-        if (!this.ctx) return;
-
+        if (!this.enabled) return; this.init(); if (!this.ctx) return;
         const notes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
         notes.forEach((freq, idx) => {
           const now = this.ctx.currentTime + idx * 0.09;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
-
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(freq, now);
-
           gain.gain.setValueAtTime(0.001, now);
           gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-
-          osc.start(now);
-          osc.stop(now + 0.56);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.56);
         });
       }
     }
-
     const sound = new SoundEngine();
 
-    /**
-     * ============================================================================
-     * 3. 游戏核心状态管理
-     * ============================================================================
-     */
+    // ========== 4. 状态管理 ==========
     const state = {
-      mode: 'fixed', // 'fixed' | 'random'
+      mode: 'grade', // 'grade' | 'random'
       currentLevelIdx: 0,
       randomRoundCount: 0,
       currentWordIdx: 0,
-      unlockedLevelIdx: 0, // 已解锁最高关卡索引
+      unlockedLevelIdx: 0,
       completedLevels: new Set(),
       writer: null,
       totalStrokes: 0,
@@ -788,40 +583,31 @@
       isTransitioning: false
     };
 
-    // 读取本地存档进度
     function loadProgress() {
       try {
-        const saved = localStorage.getItem('moyun_bishun_save_v1');
+        const saved = localStorage.getItem('moyun_bishun_grade_v1');
         if (saved) {
           const parsed = JSON.parse(saved);
           if (typeof parsed.unlockedLevelIdx === 'number') {
-            state.unlockedLevelIdx = Math.min(parsed.unlockedLevelIdx, FIXED_LEVELS_DATA.length - 1);
+            state.unlockedLevelIdx = Math.min(parsed.unlockedLevelIdx, GRADE_LEVELS.length - 1);
           }
           if (Array.isArray(parsed.completedLevels)) {
             state.completedLevels = new Set(parsed.completedLevels);
           }
         }
-      } catch (e) {
-        console.warn('读取存档失败:', e);
-      }
+      } catch (e) { console.warn('读取存档失败:', e); }
     }
 
     function saveProgress() {
       try {
-        localStorage.setItem('moyun_bishun_save_v1', JSON.stringify({
+        localStorage.setItem('moyun_bishun_grade_v1', JSON.stringify({
           unlockedLevelIdx: state.unlockedLevelIdx,
           completedLevels: Array.from(state.completedLevels)
         }));
-      } catch (e) {
-        console.warn('保存存档失败:', e);
-      }
+      } catch (e) { console.warn('保存存档失败:', e); }
     }
 
-    /**
-     * ============================================================================
-     * 4. DOM 元素引用
-     * ============================================================================
-     */
+    // ========== 5. DOM 引用 ==========
     const els = {
       levelBadge: document.getElementById('level-badge'),
       levelTitle: document.getElementById('level-title'),
@@ -843,7 +629,6 @@
       canvasLoader: document.getElementById('canvas-loader'),
       loaderText: document.getElementById('loader-text'),
       charCompleteStamp: document.getElementById('char-complete-stamp'),
-      // 按钮
       btnHintStroke: document.getElementById('btn-hint-stroke'),
       btnAnimateChar: document.getElementById('btn-animate-char'),
       btnResetChar: document.getElementById('btn-reset-char'),
@@ -856,7 +641,6 @@
       btnModalRandom: document.getElementById('btn-modal-random'),
       modalLevels: document.getElementById('modal-levels'),
       levelsList: document.getElementById('levels-list'),
-      // 通关弹窗
       modalVictory: document.getElementById('modal-victory'),
       victoryLevelName: document.getElementById('victory-level-name'),
       victoryChars: document.getElementById('victory-chars'),
@@ -864,58 +648,35 @@
       btnNextLevel: document.getElementById('btn-next-level')
     };
 
-    /**
-     * ============================================================================
-     * 5. 反馈提示控制
-     * ============================================================================
-     */
+    // ========== 6. 反馈 ==========
     function setFeedback(message, type = 'neutral') {
       els.feedbackBanner.textContent = message;
       els.feedbackBanner.className = 'w-full py-1.5 px-3 rounded-xl text-center text-xs sm:text-sm font-medium border transition-all duration-200 ';
-      if (type === 'error') {
-        els.feedbackBanner.className += 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3]';
-      } else if (type === 'success') {
-        els.feedbackBanner.className += 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]';
-      } else if (type === 'hint') {
-        els.feedbackBanner.className += 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]';
-      } else {
-        els.feedbackBanner.className += 'bg-[#F3EDE0] text-[#5C5346] border-[#E5DAC3]';
-      }
+      if (type === 'error') els.feedbackBanner.className += 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3]';
+      else if (type === 'success') els.feedbackBanner.className += 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]';
+      else if (type === 'hint') els.feedbackBanner.className += 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]';
+      else els.feedbackBanner.className += 'bg-[#F3EDE0] text-[#5C5346] border-[#E5DAC3]';
     }
 
-    /**
-     * ============================================================================
-     * 6. 渲染关卡进度与顶部状态（附带繁体字显示）
-     * ============================================================================
-     */
+    // ========== 7. 进度渲染 ==========
     function renderProgressHeader() {
       const level = activeLevel;
       els.levelBadge.textContent = level.badge;
       els.levelTitle.textContent = level.title;
       els.wordIndexText.textContent = `第 ${state.currentWordIdx + 1} / ${level.chars.length} 字`;
 
-      // 渲染 5 个汉字印章圆点（简繁不同时右上角附带小繁体标）
       els.wordProgressDots.innerHTML = '';
       level.chars.forEach((item, idx) => {
         const dot = document.createElement('div');
         const isDone = idx < state.currentWordIdx;
         const isCurrent = idx === state.currentWordIdx;
         const hasDiffTrad = item.trad && item.trad !== item.char;
-
         let baseClass = 'relative w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-xs sm:text-sm font-bold transition-all duration-300 ';
-        if (isDone) {
-          // 已完成：朱砂红印章
-          baseClass += 'bg-[#C83E37] text-white shadow-xs scale-100';
-        } else if (isCurrent) {
-          // 当前字：朱砂红高亮边框
-          baseClass += 'bg-[#FFFDF9] text-[#C83E37] border-2 border-[#C83E37] scale-105 shadow-xs';
-        } else {
-          // 未开始：宣纸淡灰
-          baseClass += 'bg-[#EFECE4] text-[#9C9386] border border-[#DFD7C8]';
-        }
-
+        if (isDone) baseClass += 'bg-[#C83E37] text-white shadow-xs scale-100';
+        else if (isCurrent) baseClass += 'bg-[#FFFDF9] text-[#C83E37] border-2 border-[#C83E37] scale-105 shadow-xs';
+        else baseClass += 'bg-[#EFECE4] text-[#9C9386] border border-[#DFD7C8]';
         dot.className = baseClass;
-        dot.title = hasDiffTrad ? `${item.char}（繁体：${item.trad}）` : `${item.char}（简繁同体）`;
+        dot.title = hasDiffTrad ? `${item.char}（繁体：${item.trad}）` : `${item.char}`;
         dot.innerHTML = hasDiffTrad
           ? `<span>${item.char}</span><span class="absolute -top-1.5 -right-1.5 text-[9px] leading-none px-1 py-0.5 rounded bg-[#FAF2E6] text-[#8C5B2B] border border-[#E2D2B8] font-normal">${item.trad}</span>`
           : `<span>${item.char}</span>`;
@@ -923,21 +684,15 @@
       });
     }
 
-    /**
-     * ============================================================================
-     * 7. 初始化并加载当前汉字（集成 HanziWriter Quiz 模式）
-     * ============================================================================
-     */
+    // ========== 8. 加载汉字 ==========
     function loadCurrentCharacter() {
       state.isTransitioning = false;
       state.completedStrokes = 0;
-
       const level = activeLevel;
       const charData = level.chars[state.currentWordIdx];
       const tradChar = charData.trad || charData.char;
       const isDiffTrad = tradChar !== charData.char;
 
-      // 更新汉字信息卡片与对应繁体字展示
       els.charPinyin.textContent = charData.pinyin;
       els.charPreview.textContent = charData.char;
       els.charTrad.textContent = tradChar;
@@ -963,27 +718,17 @@
       els.charCompleteStamp.classList.remove('stamp-animate');
 
       renderProgressHeader();
-      setFeedback(
-        isDiffTrad
-          ? `请按笔顺书写「${charData.char}」字（繁体作「${tradChar}」）`
-          : `请按笔顺书写「${charData.char}」字`,
-        'neutral'
-      );
+      setFeedback(isDiffTrad ? `请按笔顺书写「${charData.char}」字（繁体作「${tradChar}」）` : `请按笔顺书写「${charData.char}」字`, 'neutral');
 
-      // 显示加载状态
       els.canvasLoader.classList.remove('hidden');
       els.loaderText.textContent = `正在加载「${charData.char}」字帖数据...`;
 
-      // 检查 HanziWriter 是否已加载
       if (typeof HanziWriter === 'undefined') {
         els.loaderText.textContent = '汉字笔画引擎加载缓慢，请检查网络或刷新重试';
         return;
       }
 
-      // 清空旧画布
       els.characterTarget.innerHTML = '';
-
-      // 获取当前米字格容器实际尺寸，确保响应式完美适配
       const rect = els.mizigeContainer.getBoundingClientRect();
       const canvasSize = Math.floor(rect.width) || 280;
 
@@ -992,18 +737,18 @@
           width: canvasSize,
           height: canvasSize,
           padding: Math.round(canvasSize * 0.08),
-          showOutline: true,           // 显示淡色描红轮廓
-          outlineColor: '#DDD5C7',     // 宣纸淡墨描红底色
-          strokeColor: '#1E1C1A',      // 写对后填充浓墨黑
+          showOutline: true,
+          outlineColor: '#DDD5C7',
+          strokeColor: '#1E1C1A',
           radicalColor: '#1E1C1A',
-          highlightColor: '#C83E37',   // 提示笔画时使用朱砂红高亮
-          drawingColor: '#2B2825',     // 手指/鼠标书写时的墨迹色
-          drawingWidth: Math.max(16, Math.round(canvasSize * 0.075)), // 适中毛笔粗细
+          highlightColor: '#C83E37',
+          drawingColor: '#2B2825',
+          drawingWidth: Math.max(16, Math.round(canvasSize * 0.075)),
           strokeAnimationSpeed: 1.1,
           delayBetweenStrokes: 220,
           highlightOnComplete: true,
-          showHintAfterMisses: 2,      // 连续写错 2 次自动高亮提示下一笔
-          leniency: 1.18,              // 适度容错，兼顾手机触屏与笔顺严谨性
+          showHintAfterMisses: 2,
+          leniency: 1.18,
           onLoadCharDataSuccess: function(data) {
             els.canvasLoader.classList.add('hidden');
             state.totalStrokes = data.strokes.length;
@@ -1021,64 +766,40 @@
       }
     }
 
-    /**
-     * 启动 HanziWriter 测验模式并绑定回调
-     */
     function startQuizMode() {
       if (!state.writer) return;
-
       state.writer.quiz({
         onMistake: function(strokeData) {
           if (state.isTransitioning) return;
-
-          // 播放温和木鼓提示音（不计入失误次数）
           sound.playStrokeWrong();
-
-          // 米字格轻柔抖动与红色高亮边框
           els.mizigeContainer.classList.remove('shake-error');
-          void els.mizigeContainer.offsetWidth; // 触发重排以重新播放动画
+          void els.mizigeContainer.offsetWidth;
           els.mizigeContainer.classList.add('shake-error');
-          setTimeout(() => {
-            els.mizigeContainer.classList.remove('shake-error');
-          }, 400);
-
+          setTimeout(() => els.mizigeContainer.classList.remove('shake-error'), 400);
           const remaining = strokeData.strokesRemaining;
           const currentStrokeIndex = state.totalStrokes - remaining + 1;
           setFeedback(`第 ${currentStrokeIndex} 笔顺序或方向有误，请再试一次`, 'error');
         },
-
         onCorrectStroke: function(strokeData) {
           if (state.isTransitioning) return;
-
           state.completedStrokes = state.totalStrokes - strokeData.strokesRemaining;
           els.strokeCurrent.textContent = state.completedStrokes;
-
-          // 播放清脆五声音阶音效
           sound.playStrokeCorrect(state.completedStrokes - 1);
-
           if (strokeData.strokesRemaining > 0) {
             setFeedback(`写得好！请继续写第 ${state.completedStrokes + 1} 笔`, 'neutral');
           }
         },
-
-        onComplete: function(summaryData) {
+        onComplete: function() {
           if (state.isTransitioning) return;
           state.isTransitioning = true;
-
           els.strokeCurrent.textContent = state.totalStrokes;
           sound.playWordComplete();
-
-          // 显示朱砂印章动效
           els.charCompleteStamp.classList.remove('hidden');
           els.charCompleteStamp.classList.add('stamp-animate');
-
-          const level = activeLevel;
-          const currentItem = level.chars[state.currentWordIdx];
+          const currentItem = activeLevel.chars[state.currentWordIdx];
           setFeedback(`「${currentItem.char}」字书写完成！笔顺精准！`, 'success');
-
-          // 延迟 950ms 自动进入下一个字或触发通关结算
           setTimeout(() => {
-            if (state.currentWordIdx < level.chars.length - 1) {
+            if (state.currentWordIdx < activeLevel.chars.length - 1) {
               state.currentWordIdx++;
               loadCurrentCharacter();
             } else {
@@ -1089,68 +810,86 @@
       });
     }
 
-    /**
-     * ============================================================================
-     * 8. 关卡切换、随机抽字与通关结算逻辑
-     * ============================================================================
-     */
+    // ========== 9. 年级 / 随机逻辑 ==========
     function startLevel(levelIdx) {
-      state.mode = 'fixed';
+      state.mode = 'grade';
       state.currentLevelIdx = levelIdx;
-      activeLevel = FIXED_LEVELS_DATA[levelIdx];
+      activeLevel = GRADE_LEVELS[levelIdx];
+      // 每次进入年级都随机抽 5 个字作为本关
+      const pool = [...activeLevel.chars];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      activeLevel = { ...activeLevel, chars: pool.slice(0, 5) };
       state.currentWordIdx = 0;
-
       els.modalLevels.classList.add('hidden');
       els.modalVictory.classList.add('hidden');
-
       loadCurrentCharacter();
     }
 
-    // 从现代汉语常用 3000 字池中随机抽取 5 个不重复汉字生成关卡
-    function startRandomCommonLevel() {
+    function startRandomFromCurrentGrade() {
+      state.mode = 'grade';
+      const base = GRADE_LEVELS[state.currentLevelIdx];
+      const pool = [...base.chars];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      activeLevel = {
+        id: `grade-${base.id}-r${Date.now()}`,
+        badge: base.badge,
+        title: base.title + ' · 随机',
+        desc: base.desc,
+        chars: pool.slice(0, 5)
+      };
+      state.currentWordIdx = 0;
+      els.modalLevels.classList.add('hidden');
+      els.modalVictory.classList.add('hidden');
+      loadCurrentCharacter();
+    }
+
+    function startFullRandom() {
       state.mode = 'random';
       state.randomRoundCount++;
-
-      // Fisher-Yates 洗牌算法抽取 5 个不重复常用字
-      const poolCopy = [...COMMON_3000_POOL];
-      for (let i = poolCopy.length - 1; i > 0; i--) {
+      // 合并所有年级字
+      let all = [];
+      GRADE_LEVELS.forEach(g => all = all.concat(g.chars));
+      // 去重
+      const seen = new Set();
+      all = all.filter(c => {
+        if (seen.has(c.char)) return false;
+        seen.add(c.char);
+        return true;
+      });
+      for (let i = all.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [poolCopy[i], poolCopy[j]] = [poolCopy[j], poolCopy[i]];
+        [all[i], all[j]] = [all[j], all[i]];
       }
-      const picked5 = poolCopy.slice(0, 5);
-
       activeLevel = {
         id: `random-${state.randomRoundCount}`,
         badge: `随机第${state.randomRoundCount}组`,
-        title: "常用3000字随机",
-        desc: "从现代汉语常用3000字库随机抽取的5个常用字",
-        chars: picked5
+        title: "全库随机挑战",
+        desc: "从1-6年级常用字中随机抽取",
+        chars: all.slice(0, 5)
       };
-
       state.currentWordIdx = 0;
-
       els.modalLevels.classList.add('hidden');
       els.modalVictory.classList.add('hidden');
-
       loadCurrentCharacter();
     }
 
     function handleLevelVictory() {
       sound.playLevelVictory();
-
       const level = activeLevel;
-      if (state.mode === 'fixed') {
-        state.completedLevels.add(level.id);
-        // 解锁下一关
-        if (state.currentLevelIdx + 1 > state.unlockedLevelIdx && state.currentLevelIdx + 1 < FIXED_LEVELS_DATA.length) {
+      if (state.mode === 'grade') {
+        state.completedLevels.add(GRADE_LEVELS[state.currentLevelIdx].id);
+        if (state.currentLevelIdx + 1 > state.unlockedLevelIdx && state.currentLevelIdx + 1 < GRADE_LEVELS.length) {
           state.unlockedLevelIdx = state.currentLevelIdx + 1;
         }
         saveProgress();
       }
-
       els.victoryLevelName.textContent = `${level.badge} · ${level.title}`;
-
-      // 渲染本关 5 字简繁对照复习卡片
       els.victoryChars.innerHTML = '';
       level.chars.forEach(item => {
         const trad = item.trad || item.char;
@@ -1160,77 +899,53 @@
         box.innerHTML = `
           <span class="text-[10px] text-[#8A8277] leading-none mb-1">${item.pinyin}</span>
           <span class="text-lg sm:text-xl font-bold text-[#1E1C1A] leading-tight">${item.char}</span>
-          <span class="mt-1 text-[10px] px-1.5 py-0.5 rounded ${
-            isDiff ? 'bg-[#FDF3F2] text-[#C83E37] font-semibold' : 'bg-[#F3EFE6] text-[#7A7267]'
-          } leading-none">繁:${trad}</span>
+          <span class="mt-1 text-[10px] px-1.5 py-0.5 rounded ${isDiff ? 'bg-[#FDF3F2] text-[#C83E37] font-semibold' : 'bg-[#F3EFE6] text-[#7A7267]'} leading-none">繁:${trad}</span>
         `;
         els.victoryChars.appendChild(box);
       });
-
-      // 控制「下一关」按钮文案
       if (state.mode === 'random') {
-        els.btnNextLevel.textContent = '再来5个常用字';
-      } else if (state.currentLevelIdx >= FIXED_LEVELS_DATA.length - 1) {
-        els.btnNextLevel.textContent = '重温第一关';
+        els.btnNextLevel.textContent = '再来5个全库字';
+      } else if (state.currentLevelIdx >= GRADE_LEVELS.length - 1) {
+        els.btnNextLevel.textContent = '重温一年级';
       } else {
-        els.btnNextLevel.textContent = '挑战下一关';
+        els.btnNextLevel.textContent = '挑战下一年级';
       }
-
       els.modalVictory.classList.remove('hidden');
     }
 
-    /**
-     * 渲染关卡选择列表（同时展示简繁对照提示）
-     */
     function renderLevelsModal() {
       els.levelsList.innerHTML = '';
-      FIXED_LEVELS_DATA.forEach((lvl, idx) => {
-        const isCurrent = state.mode === 'fixed' && idx === state.currentLevelIdx;
+      GRADE_LEVELS.forEach((lvl, idx) => {
+        const isCurrent = state.mode === 'grade' && idx === state.currentLevelIdx;
         const isCompleted = state.completedLevels.has(lvl.id);
-
         const card = document.createElement('button');
         card.className = `w-full text-left p-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
-          isCurrent
-            ? 'bg-[#FDF4F3] border-[#C83E37] shadow-xs'
-            : 'bg-[#FFFDF9] border-[#E4DAC7] hover:border-[#C59B48]'
+          isCurrent ? 'bg-[#FDF4F3] border-[#C83E37] shadow-xs' : 'bg-[#FFFDF9] border-[#E4DAC7] hover:border-[#C59B48]'
         }`;
-
-        const charsPreview = lvl.chars.map(c => (c.trad && c.trad !== c.char) ? `${c.char}(${c.trad})` : c.char).join(' · ');
-
+        const sample = lvl.chars.slice(0, 8).map(c => c.char).join(' · ');
         card.innerHTML = `
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
-              <span class="text-xs font-bold px-2 py-0.5 rounded-md ${
-                isCurrent ? 'bg-[#C83E37] text-white' : 'bg-[#F0E9DA] text-[#6B5D47]'
-              }">${lvl.badge}</span>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-md ${isCurrent ? 'bg-[#C83E37] text-white' : 'bg-[#F0E9DA] text-[#6B5D47]'}">${lvl.badge}</span>
               <span class="font-bold text-sm text-[#1E1C1A] truncate">${lvl.title}</span>
-              ${isCompleted ? '<span class="text-[11px] text-[#2E6F5E] font-semibold">✓ 已通关</span>' : ''}
+              ${isCompleted ? '<span class="text-[11px] text-[#2E6F5E] font-semibold">✓ 已练</span>' : ''}
             </div>
-            <p class="text-xs text-[#7A7267] mt-1 truncate">${lvl.desc}</p>
-            <div class="mt-1.5 text-xs font-semibold text-[#4A433B] tracking-wide">${charsPreview}</div>
+            <p class="text-xs text-[#7A7267] mt-1 truncate">${lvl.desc} · 约 ${lvl.chars.length} 字</p>
+            <div class="mt-1.5 text-xs font-semibold text-[#4A433B] tracking-wide">${sample}…</div>
           </div>
           <div class="shrink-0 text-[#C83E37]">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
           </div>
         `;
-
         card.addEventListener('click', () => {
           sound.init();
           startLevel(idx);
         });
-
         els.levelsList.appendChild(card);
       });
     }
 
-    /**
-     * ============================================================================
-     * 9. 按钮交互事件绑定
-     * ============================================================================
-     */
-    // 单笔提示（高亮当前应该写的笔画）
+    // ========== 10. 事件绑定 ==========
     els.btnHintStroke.addEventListener('click', () => {
       if (!state.writer || state.isTransitioning) return;
       sound.init();
@@ -1238,17 +953,13 @@
       setFeedback(`已用朱砂红标出第 ${state.completedStrokes + 1} 笔的正确位置与方向`, 'hint');
     });
 
-    // 完整笔顺演示（播放完动画后自动恢复当前测验进度）
     els.btnAnimateChar.addEventListener('click', () => {
       if (!state.writer || state.isTransitioning) return;
       sound.init();
       setFeedback('正在演示标准笔顺动画，请仔细观察...', 'hint');
-
-      // 暂时取消测验并播放完整演示，演示结束后重新进入当前字测验
       state.writer.cancelQuiz();
       state.completedStrokes = 0;
       els.strokeCurrent.textContent = '0';
-
       state.writer.animateCharacter({
         onComplete: function() {
           setFeedback('演示结束！请按刚才的顺序自己写一遍吧', 'neutral');
@@ -1257,14 +968,12 @@
       });
     });
 
-    // 重置当前字
     els.btnResetChar.addEventListener('click', () => {
       if (state.isTransitioning) return;
       sound.init();
       loadCurrentCharacter();
     });
 
-    // 音效开关切换
     els.btnSound.addEventListener('click', () => {
       sound.enabled = !sound.enabled;
       if (sound.enabled) {
@@ -1278,24 +987,17 @@
       }
     });
 
-    // 打开/关闭关卡选择弹窗
     els.btnOpenLevels.addEventListener('click', () => {
       sound.init();
       renderLevelsModal();
       els.modalLevels.classList.remove('hidden');
     });
 
-    els.btnCloseLevels.addEventListener('click', () => {
-      els.modalLevels.classList.add('hidden');
-    });
-
+    els.btnCloseLevels.addEventListener('click', () => els.modalLevels.classList.add('hidden'));
     els.modalLevels.addEventListener('click', (e) => {
-      if (e.target === els.modalLevels) {
-        els.modalLevels.classList.add('hidden');
-      }
+      if (e.target === els.modalLevels) els.modalLevels.classList.add('hidden');
     });
 
-    // 通关界面：再练一遍本关
     els.btnReplayLevel.addEventListener('click', () => {
       sound.init();
       if (state.mode === 'random') {
@@ -1307,40 +1009,34 @@
       }
     });
 
-    // 通关界面：下一关 / 再来5个常用字
     els.btnNextLevel.addEventListener('click', () => {
       sound.init();
       if (state.mode === 'random') {
-        startRandomCommonLevel();
+        startFullRandom();
       } else {
-        const nextIdx = (state.currentLevelIdx + 1) % FIXED_LEVELS_DATA.length;
+        const nextIdx = (state.currentLevelIdx + 1) % GRADE_LEVELS.length;
         startLevel(nextIdx);
       }
     });
 
-    // 顶部与弹窗快捷随机抽取 5 个常用字
     els.btnRandom5.addEventListener('click', () => {
       sound.init();
-      startRandomCommonLevel();
+      startRandomFromCurrentGrade();
     });
 
     els.btnModalRandom.addEventListener('click', () => {
       sound.init();
-      startRandomCommonLevel();
+      startFullRandom();
     });
 
-    // 窗口尺寸变化时自动适配重绘米字格画布
     let resizeTimer = null;
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
-        if (!state.isTransitioning) {
-          loadCurrentCharacter();
-        }
+        if (!state.isTransitioning) loadCurrentCharacter();
       }, 250);
     });
 
-    // 页面加载完成后启动第一关
     window.addEventListener('load', () => {
       loadProgress();
       startLevel(0);
