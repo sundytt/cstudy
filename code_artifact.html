@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>墨韵笔顺 · 汉字笔画顺序挑战（6年级）</title>
+  <title>墨韵笔顺 · 汉字笔画顺序挑战（6年级 + 自定义）</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -109,13 +109,16 @@
             <h1 class="text-sm sm:text-base font-bold tracking-wide text-[#1E1C1A]">墨韵笔顺</h1>
             <span id="level-badge" class="text-[11px] sm:text-xs px-2 py-0.5 rounded-full bg-[#F3EDE0] text-[#8C6D3F] border border-[#E2D5BC] font-semibold">一年级</span>
           </div>
-          <div class="mt-0.5 flex items-center gap-2">
+          <div class="mt-0.5 flex items-center gap-2 flex-wrap">
             <button id="btn-open-levels" class="flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#C83E37] hover:text-[#A62E28] transition">
               <span id="level-title">一年级 · 基础写字</span>
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
             </button>
             <button id="btn-random-5" title="从本年级字库随机抽取5个字" class="ink-btn px-2 py-0.5 rounded-md bg-[#C83E37]/10 hover:bg-[#C83E37]/20 text-[#C83E37] border border-[#C83E37]/30 text-[11px] font-semibold">
               🎲 本年级随机5字
+            </button>
+            <button id="btn-custom-level" title="自定义关卡" class="ink-btn px-2 py-0.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 border border-amber-500/40 text-[11px] font-semibold">
+              ✏️ 自定义关卡
             </button>
           </div>
         </div>
@@ -124,7 +127,7 @@
         <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#F4EFE4] border border-[#E2D9C5] text-xs text-[#6B655E]">
           <span>6年级可切换</span>
           <span class="text-[#C83E37] font-bold">·</span>
-          <span>常用字扩展</span>
+          <span>支持自定义</span>
         </div>
         <button id="btn-sound" title="开关音效" class="ink-btn p-2 rounded-xl bg-[#F4EFE4] hover:bg-[#EAE2D1] text-[#3A352F] border border-[#E2D9C5]">
           <svg id="icon-sound-on" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" /></svg>
@@ -235,6 +238,37 @@
     </div>
   </div>
 
+  <!-- 自定义关卡弹窗 -->
+  <div id="modal-custom" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs">
+    <div class="bg-[#FCFBF7] border-2 border-[#D9CEB8] rounded-3xl w-full max-w-md max-h-[85dvh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#EAE2D3] flex items-center justify-between bg-[#F7F3E8]">
+        <div>
+          <h2 class="text-lg font-bold text-[#1E1C1A]">自定义关卡</h2>
+          <p class="text-xs text-[#6B655E] mt-0.5">粘贴汉字即可练习，支持保存</p>
+        </div>
+        <button id="btn-close-custom" class="p-2 rounded-full hover:bg-[#EAE1CE] text-[#5C5346]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="p-4 overflow-y-auto flex-1">
+        <textarea id="custom-chars-input" class="w-full h-28 p-3 border-2 border-[#E2D5BC] rounded-xl bg-[#FFFDF9] text-base resize-none focus:outline-none focus:border-[#C83E37]" placeholder="在此粘贴或输入汉字，例如：人天地水火山石田禾米..."></textarea>
+        <p class="text-xs text-[#8C6D3F] mt-2">已识别：<span id="custom-count" class="font-bold text-[#C83E37]">0</span> 个有效汉字</p>
+        
+        <div class="flex gap-3 mt-4">
+          <button id="btn-practice-all" class="ink-btn flex-1 py-2.5 bg-[#C83E37] text-white rounded-xl hover:bg-[#B03029] font-semibold text-sm">练习全部</button>
+          <button id="btn-practice-random5" class="ink-btn flex-1 py-2.5 bg-amber-600 text-white rounded-xl hover:bg-amber-700 font-semibold text-sm">随机5个</button>
+        </div>
+        
+        <div class="mt-5 border-t border-[#EAE2D3] pt-4">
+          <input id="custom-level-name" type="text" placeholder="给关卡起个名字（可选）" class="w-full p-2.5 border border-[#E2D5BC] rounded-xl mb-2 bg-[#FFFDF9] text-sm focus:outline-none focus:border-[#C83E37]">
+          <button id="btn-save-custom" class="ink-btn w-full py-2.5 bg-[#2E6F5E] text-white rounded-xl hover:bg-[#245A4C] font-semibold text-sm">保存此关卡</button>
+        </div>
+        
+        <div id="saved-custom-list" class="mt-4 space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- 通关弹窗 -->
   <div id="modal-victory" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
     <div class="bg-[#FCFBF7] border-2 border-[#C83E37] rounded-3xl w-full max-w-md p-5 sm:p-6 text-center shadow-2xl relative overflow-hidden">
@@ -253,10 +287,8 @@
   </div>
 
   <script>
-    // ========== 1. 常用字数据（扩展版） + 6年级字库 ==========
-    // 已有完整元数据的高频字（在原150基础上继续扩充）
+    // ========== 1. 常用字数据 + 6年级字库 ==========
     const COMMON_3000_POOL = [
-      // 原有 + 补充高频（保持结构）
       { char: "人", trad: "人", pinyin: "rén", radical: "人", words: "人民 · 人才", tip: "先撇后捺，撇画舒展，捺画有脚" },
       { char: "大", trad: "大", pinyin: "dà", radical: "大", words: "大小 · 大家", tip: "先横，再撇，最后捺画舒展" },
       { char: "天", trad: "天", pinyin: "tiān", radical: "大", words: "天空 · 今天", tip: "先写上两横（上短下长），再写撇、捺" },
@@ -391,46 +423,7 @@
       { char: "报", trad: "報", pinyin: "bào", radical: "扌", words: "报纸 · 报告", tip: "左提手旁（横、竖钩、提），右「卩」与「又」" },
       { char: "换", trad: "換", pinyin: "huàn", radical: "扌", words: "交换 · 更换", tip: "左提手旁，右「奂」（撇、横撇、冂、八、大）" },
       { char: "数", trad: "數", pinyin: "shù", radical: "攵", words: "数学 · 数字", tip: "左「娄」（米、女），右反文旁（撇、横、撇、捺）" },
-      { char: "无", trad: "無", pinyin: "wú", radical: "一", words: "无论 · 无数", tip: "短横、长横、竖撇、竖弯钩（共四笔）" },
-      { char: "显", trad: "顯", pinyin: "xiǎn", radical: "日", words: "明显 · 显示", tip: "上部「日」，下部「业」（竖、竖、点、撇、横）" },
-      { char: "术", trad: "術", pinyin: "shù", radical: "木", words: "美术 · 技术", tip: "横、竖、撇、捺、右上点" },
-      { char: "标", trad: "標", pinyin: "biāo", radical: "木", words: "标准 · 目标", tip: "左木字旁，右「示」（两横、竖钩、点、点）" },
-      { char: "梦", trad: "夢", pinyin: "mèng", radical: "夕", words: "梦想 · 做梦", tip: "上部「林」，下部「夕」（撇、横撇、点）" },
-      { char: "检", trad: "檢", pinyin: "jiǎn", radical: "木", words: "检查 · 检验", tip: "左木字旁，右「佥」（人、一、两点、横）" },
-      { char: "画", trad: "畫", pinyin: "huà", radical: "田", words: "图画 · 画家", tip: "横、内部「田」、外部竖折、右短竖" },
-      { char: "礼", trad: "禮", pinyin: "lǐ", radical: "礻", words: "礼物 · 礼貌", tip: "左示字旁（点、横撇、竖、点），右竖弯钩" },
-      { char: "种", trad: "種", pinyin: "zhǒng", radical: "禾", words: "种子 · 种类", tip: "左禾木旁，右「中」" },
-      { char: "笔", trad: "筆", pinyin: "bǐ", radical: "竹", words: "毛笔 · 铅笔", tip: "上部竹字头，下部「毛」（撇、横、横、竖弯钩）" },
-      { char: "节", trad: "節", pinyin: "jié", radical: "艹", words: "节日 · 季节", tip: "上部草字头，下部「卩」（横折钩、竖）" },
-      { char: "药", trad: "藥", pinyin: "yào", radical: "艹", words: "中药 · 吃药", tip: "上部草字头，下部「约」（绞丝旁、勺）" },
-      { char: "蓝", trad: "藍", pinyin: "lán", radical: "艹", words: "蓝色 · 蓝天", tip: "草字头、中间「监」、底部「皿」" },
-      { char: "虫", trad: "蟲", pinyin: "chóng", radical: "虫", words: "昆虫 · 小虫", tip: "口、中长竖、提、点（共六笔）" },
-      { char: "装", trad: "裝", pinyin: "zhuāng", radical: "衣", words: "服装 · 装饰", tip: "上部「壮」，下部「衣」（点、横、撇、竖提、撇、捺）" },
-      { char: "贵", trad: "貴", pinyin: "guì", radical: "贝", words: "宝贵 · 珍贵", tip: "竖、横折、横、中长竖、横，下部「贝」" },
-      { char: "资", trad: "資", pinyin: "zī", radical: "贝", words: "资料 · 资源", tip: "上部「次」（两点水、欠），下部「贝」" },
-      { char: "赛", trad: "賽", pinyin: "sài", radical: "贝", words: "比赛 · 竞赛", tip: "宝盖头、三横两竖、撇捺，下部「贝」" },
-      { char: "转", trad: "轉", pinyin: "zhuǎn", radical: "车", words: "转身 · 转动", tip: "左车字旁（横、撇折、竖、提），右「专」" },
-      { char: "轻", trad: "輕", pinyin: "qīng", radical: "车", words: "轻松 · 年轻", tip: "左车字旁，右「圣」（横撇、点、土）" },
-      { char: "金", trad: "金", pinyin: "jīn", radical: "金", words: "黄金 · 金属", tip: "撇、捺、两横、竖、左点、右撇、下长横" },
-      { char: "钟", trad: "鐘", pinyin: "zhōng", radical: "钅", words: "时钟 · 分钟", tip: "左金字旁（撇、横、横、横、竖提），右「中」" },
-      { char: "铁", trad: "鐵", pinyin: "tiě", radical: "钅", words: "铁路 · 钢铁", tip: "左金字旁，右「失」（撇、横、横、撇、捺）" },
-      { char: "银", trad: "銀", pinyin: "yín", radical: "钅", words: "银河 · 银行", tip: "左金字旁，右「艮」（横折、横、横、竖提、撇、捺）" },
-      { char: "错", trad: "錯", pinyin: "cuò", radical: "钅", words: "不错 · 交错", tip: "左金字旁，右「昔」（两横两竖、长横、日）" },
-      { char: "闻", trad: "聞", pinyin: "wén", radical: "门", words: "新闻 · 闻名", tip: "先写外框「门」，再写内部「耳」" },
-      { char: "险", trad: "險", pinyin: "xiǎn", radical: "阝", words: "冒险 · 危险", tip: "左双耳旁，右「佥」" },
-      { char: "静", trad: "靜", pinyin: "jìng", radical: "青", words: "安静 · 平静", tip: "左「青」，右「争」（撇、横撇、横折、横、横、竖钩）" },
-      { char: "顺", trad: "順", pinyin: "shùn", radical: "页", words: "顺利 · 笔顺", tip: "左「川」（竖撇、短竖、长竖），右「页」" },
-      { char: "领", trad: "領", pinyin: "lǐng", radical: "页", words: "带领 · 本领", tip: "左「令」，右「页」（横、撇、竖、横折、撇、点）" },
-      { char: "题", trad: "題", pinyin: "tí", radical: "页", words: "题目 · 问题", tip: "左「是」捺变平捺托住右边「页」" },
-      { char: "颜", trad: "顏", pinyin: "yán", radical: "页", words: "颜色 · 容颜", tip: "左「彦」，右「页」" },
-      { char: "饭", trad: "飯", pinyin: "fàn", radical: "饣", words: "米饭 · 吃饭", tip: "左食字旁（撇、横钩、竖提），右「反」" },
-      { char: "饮", trad: "飲", pinyin: "yǐn", radical: "饣", words: "饮食 · 饮料", tip: "左食字旁，右「欠」（撇、横钩、撇、捺）" },
-      { char: "馆", trad: "館", pinyin: "guǎn", radical: "饣", words: "图书馆 · 饭馆", tip: "左食字旁，右「官」" },
-      { char: "鲜", trad: "鮮", pinyin: "xiān", radical: "鱼", words: "新鲜 · 鲜花", tip: "左鱼字旁，右「羊」" },
-      { char: "黄", trad: "黃", pinyin: "huáng", radical: "黄", words: "黄色 · 黄河", tip: "草字头变形、横、由字框、撇、点" },
-      { char: "黑", trad: "黑", pinyin: "hēi", radical: "黑", words: "黑色 · 黑板", tip: "竖、横折、点、撇、横、竖、横、下四点" },
-      { char: "齐", trad: "齊", pinyin: "qí", radical: "齐", words: "整齐 · 齐全", tip: "点、横、撇、捺、左竖撇、右竖" }
-      // 可继续按同样格式添加更多字……
+      { char: "无", trad: "無", pinyin: "wú", radical: "一", words: "无论 · 无数", tip: "短横、长横、竖撇、竖弯钩（共四笔）" }
     ];
 
     const CHAR_DICT = {};
@@ -440,44 +433,14 @@
       return CHAR_DICT[ch] || { char: ch, trad: ch, pinyin: "·", radical: "常用", words: `${ch}字`, tip: "按标准笔顺书写，注意起笔与收笔" };
     }
 
-    // ========== 2. 6 个年级字库（基于部编版写字重点整理 + 高频补充） ==========
-    // 一年级：基础独体 + 高频常用
+    // ========== 2. 6 个年级字库 ==========
     const GRADE_1_CHARS = "一二三四五六七八九十人大小上下土个八入天火文儿无口日中了子门月不开目耳头米见白田电也长山出飞马鸟云公车牛羊小少巾牙尺毛卜又心风力手水广升足走方半巴业本平书自已东西回片皮生里果几用鱼今正雨两瓜衣来年左右万丁冬百齐说话朋友春高你们红绿花草爷节岁亲的行古声多处知忙洗认扫真父母爸全关写完家看着画笑兴会妈奶午合放收女太气早去亮和语千李秀香听唱连远定向以后更主意总先干赶起明净同工专才级队蚂蚁前空房网诗林童黄闭立是朵美我叶机她他送过时让吗吧虫往得很河姐借呢呀哪谁怕跟凉量最园因为脸阳光可石办法找许别到那都吓叫再象像做点照沙海桥竹军苗井乡面忘想念王从边这进道贝原男爱虾跑吹地快乐老师短对冷淡热情拉把给活种吃练习苦学非常问间伙伴共汽分要没位孩选北南江湖秋只星雪帮请就球玩跳桃树刚兰各坐座带急名发成晚动新有在什么变条".split("");
-
-    // 二年级：日常 + 结构字
     const GRADE_2_CHARS = "宜实色华谷金尽层丰壮波浪灯作字苹丽劳尤其区巨它安块站已甲豆识纷经如好娃洼于首枝枫记刘胡戏棋钢观弹琴养休伸甜歌院除息您牵困员青宁室样校切教响班欠元包钟叹哈迟闹及身仔细次外计怦礼加夕与川州台争民族亿洁欢祖旗帜庆曲央交市旁优阴坛城国图申匹互京泪洋拥抱相扬讲打指接惊故侯奇寸落补拔功助取所信沿拾际蛙错答还言每治棵挂哇怪慢怎思穿弯比服浅漂啦啊夫表示号汗伤吸极串免告诉狐狸猴颗斤折挑根独满容易采背板椅但傍清消由术吐注课铅笔桌景拿坏松扎抓祝福句幸之令布直当第现期轮路丑永饥饱温贫富户亚角周床病始张寻哭良食双体操场份粉昨晴姑娘妹读舟乘音客何汪丛牢拍护保物鸡猫羽领捉理跃蹦灵晨失觉扔掉眼睛纸船久乎至死腰捡粒被并夜喜重味轻刻群卫运宇宙航舰冲晒池浮灾害黑器岸纹洞影倒游圆围杯件住须能飘必事历史灭克化代孙植厂产介农科技纺织诗村童碧妆绿丝剪冲寻姑娘吐柳荡桃杏鲜邮递员原叔局堆礼邓植格引注满休息锋昨冒留弯背洒温暖能桌味买具甘甜菜劳匹妹波纹像景恋舍求州湾岛峡民族谊齐奋贴街舟艾敬转团热闹贝壳甲骨钱币与财关烧茄烤鸭肉鸡蛋炒饭彩梦森拉结苹般精灵伞姨".split("");
+    const GRADE_3_CHARS = ("晨绒球汉艳服装扮读静停粗影落荒笛舞狂罚假互所够猜扬臂寒径斜霜赠刘盖菊残君橙送挑铺泥晶紧院印排列规则乱棕迟盒颜料票飘争仙淡闻梨勾曲丰冷离等剩斧砍谷柴煤油诉睁接旅咱怜救命拼扫胃管刚流泪算洞准备暴墙壁饿蜘蛛漂撞饱晒搭亲父沙啦响羽翠嘴悄吞哦捕蒲英盛耍喊欠钓而察拢趣喜睡断楚至孤帆饮初镜未磨遥银盘富优浅错岩虾挺鼓数厚宝贵滨灰渔遍躺载靠栽亚夏除踩洁孔雀功裙简蜡烛伸板颗奶偷乎咬融燕鸳鸯惠崇芦芽梅溪泛减凑拂集聚形掠偶尔沾倦闲纤痕瓣蓬胀裂姿势仿佛随蹈止守株待宋耕触颈释其骄傲谦虚懦弱提尘讶捧代价鹿塘映欣赏匀致配传哎狮追叹符欲魂借酒何牧兄独异佳伟录保存约验阿欧洲社赵省县匠设计史创举且智慧历芬芳内醒寿苏强示昆修建组蜜蜂辨阻跨括检查确误途陌宇宙淌秘密栋梯铃乘绪篇越状狐狸腰零巧套麻烦悠椅泡沫冰凌提棒状狐狸丁零巧克力肠继续抬秘密墨染竿腾碎拔浪葫爽蘑菇表胆鬼理夺骂仇差付倍虽件皂廊碗若透娇扯仰串越婴希呈幻蜡烛诱润乘芒剑普通模型宁宫汪险参攻推迅速退铁煤镇秒腿达缝箱夸歪承袖衬衫负泄艺橱改蕉扣嚷溜筒董婆脊贼莫颠胶旋纵核妻爹犁折困牲府罢涨").split("").filter(c => c.trim().length === 1);
+    const GRADE_4_CHARS = ("潮据堤阔盼滚顿逐渐堵犹崩震霎余淘牵鹅卵坑洼填庄稼俗跃葡萄稻熟豌按舒适暗恐僵硬枪耐探愉曾沟溢蚊即科横竖绳系蝇证研究达驾驶唤纪技改程超亿核奥益联质哲任善暮吟题侧峰庐缘降费须逊输虎操占嫩顺均叠隙茎柄萎瞧固宅临慎选择址良穴厅卧专卫较睁翻斧劈缓浊丈撑竭累液奔茂滋帝曰溺返衔悲惨兽佩坚违抗环锁既狠著愤获嗅呆奈巢齿杂稀蜻蜓蝶宿徐疏茅檐翁赖剥构饰蹲凤序投例率耸踏倘绘谐寄眠慰藉卜锐滩帐烁蝙蝠霸鹰怒吼脂拭餐划晌辣渗挣番埋刷测详笨钝鸽毫末描隧道态吨颅膨胀肢翼辟纳拥箱臭蔬碳钢隐健康胞疾防灶需繁漫灭藤萝膝涛躲瓶挤叉挥桦涂茸绣潇穗朦胧寂霞抹忧虑贪职屏蹭稿腔").split("").filter(c => c.trim().length === 1);
+    const GRADE_5_CHARS = ("宜鹤嫌朱嵌框匣哨恩韵亩播浇吩咐亭榨慕矮懂兰箩婆糕饼浸缠茶捡汛访鞋挽隔懒惰稳衡协召臣议缺宫献诺典抄罪怯拒荆冠俯喷枚箭筒束赤圈置侵略筑堡党丘妨蔽陷拐酬珍叮嘱塌焦誓谎延悔扶郎爹嫂辆歹罕纱妻趟托婚辈挨祭乃熏杭亥恃哀拘泻潜试胎皇履疆毁估拱辉煌殿陵览境宏唐闯统销奉摄氏殖粮炭区杀菌疗鼠秀玲珑歇窝滑拾狭勉昼耘桑晓蝴蝶蚂蚱嗡樱拔瞎铲锄割承拴瓢逛妒忌曹督委鲁遮寨擂呐插冈饥碟斤俺榜杖申兼勿拖悉坠膛截仞岳摩遗涕巫彭拟谋瑞损锻炼眷赴搞殊尊签革庆诊沃龄匪绷审剂施吭崭衷慈祥荣跤搂仗鞭欺挠扳腕剃腮疤监侄喉咙浆傅袱障芝圣犯馅轰堪诈傻捏怔矛盾誉吾赢拳擦策荐艘航肆帽桅撕逗唬钩扭咧舱鸥瞄尼斯艇纵艄翘垫姆祷雇簇哗码仪眺骏").split("").filter(c => c.trim().length === 1);
+    const GRADE_6_CHARS = ("毯陈裳虹蹄腐羞涩微笑缀幽雅案拙薄糊恍惚德鹊婆蝉崖渡寇冀副榴醋饺拌擦眨宵旦燃戚贩摊轿骆驼浒腊粥腻栗咽匙灌搅稠嘟熬褐缸脏筷宫侯素章盈脉栖鸦惧凄寞宴乏籍聊栅控贷剔袭覆稍藏挪徘徊蒸媚蚁叨绊谅耽揉绽惆怅搓惶吻偎逝络锤凿焚阀避屉僻瞅靴魔刑哼砖执绞革彻迁泰迫批鼎标牺炊援射俱弗矣辩脆拦怖蟋蟀诞澡械授涡逆纬砂庚域锲缝箱夸歪承袖衬衫负泄艺橱改蕉扣嚷溜筒董婆脊贼莫颠胶旋纵核妻爹犁折困牲府罢涨").split("").filter(c => c.trim().length === 1);
 
-    // 三年级及以后：进一步扩展高频 + 原易错字
-const GRADE_3_CHARS = (
-  // 三年级上册写字表核心
-  "晨绒球汉艳服装扮读静停粗影落荒笛舞狂罚假互所够猜扬臂" +
-  "寒径斜霜赠刘盖菊残君橙送挑铺泥晶紧院印排列规则乱棕迟" +
-  "盒颜料票飘争仙淡闻梨勾曲丰冷离等剩斧砍谷柴煤油诉睁接" +
-  "旅咱怜救命拼扫胃管刚流泪算洞准备暴墙壁饿蜘蛛漂撞饱晒" +
-  "搭亲父沙啦响羽翠嘴悄吞哦捕蒲英盛耍喊欠钓而察拢趣喜睡" +
-  "断楚至孤帆饮初镜未磨遥银盘富优浅错岩虾挺鼓数厚宝贵" +
-  "滨灰渔遍躺载靠栽亚夏除踩洁孔雀功裙简蜡烛伸板颗奶偷乎咬" +
-  // 三年级下册写字表核心
-  "融燕鸳鸯惠崇芦芽梅溪泛减凑拂集聚形掠偶尔沾倦闲纤痕" +
-  "瓣蓬胀裂姿势仿佛随蹈止守株待宋耕触颈释其骄傲谦虚懦弱" +
-  "提尘讶捧代价鹿塘映欣赏匀致配传哎狮追叹符欲魂借酒何" +
-  "牧兄独异佳伟录保存约验阿欧洲社赵省县匠设计史创举且" +
-  "智慧历芬芳内醒寿苏强示昆修建组蜜蜂辨阻跨括检查确误" +
-  "途陌宇宙淌秘密栋梯铃乘绪篇越状狐狸腰零巧套麻烦悠椅" +
-  "泡沫冰凌提棒状狐狸丁零巧克力肠继续抬秘密墨染竿腾碎" +
-  "拔浪葫爽蘑菇表胆鬼理夺骂仇差付倍虽件皂廊碗若透娇扯" +
-  "仰串越婴希呈幻蜡烛诱润乘芒剑普通模型宁宫汪险参攻推" +
-  "迅速退铁煤镇秒腿达缝箱夸歪承袖衬衫负泄艺橱改蕉扣嚷" +
-  "溜筒董婆脊贼莫颠胶旋纵核妻爹犁折困牲府罢涨"
-).split("").filter(c => c.trim().length === 1);
-
-    const GRADE_4_CHARS = "潮称盐笼罩蒙薄雾昂沸贯旧恢灿烂竿茫桨规律支株缝隙耀梢寂莫腊浑疑虎占铺均匀叠茎柄触痕逐宅蔽弃毫遇择址穴掘搜倾扒抛溢允墙牌添训覆凝辣酷愉拆融剩伐煤颈郑厉剧餐倘饮侍脾蹲供邻性格凭贪职痒稿踩梅蛇跌撞辟崇旋嘉砖隔屯堡垒仗扶智慧魄殿廊柱杂拆亭庭潭螺谙澜瑕攀峦泰骆驼罗障兀绵浙桐簇浓臀稍额擦蜿蜒乳据源".split("");
-
-    const GRADE_5_CHARS = "宜某昼憎范刹镶裹泻镀润杰截溢则燃缘溜货奏衡诵杖超肌拘耽误哲仪悼逝餐枣毯陡醋饺拌擦眨宵旦燃戚贩摊轿骆驼浒腊粥腻栗咽匙灌搅稠嘟熬褐缸脏筷宫侯素章盈脉栖鸦惧凄寞宴乏籍聊栅控贷剔袭覆稍藏挪徘徊蒸媚蚁叨绊谅耽揉绽惆怅搓惶吻偎逝络锤凿焚阀避屉僻瞅靴魔刑哼砖执绞革彻迁泰迫批鼎标牺炊援射俱弗矣辩脆拦怖蟋蟀诞澡械授涡逆纬砂庚域锲".split("");
-
-    const GRADE_6_CHARS = "醋饺拌擦眨宵旦燃戚贩摊轿骆驼浒腊粥腻栗咽匙灌搅稠嘟熬褐缸脏筷宫侯素章盈脉栖鸦惧凄寞宴乏籍聊栅控贷剔袭覆稍藏挪徘徊蒸媚蚁叨绊谅耽揉绽惆怅搓惶吻偎逝络锤凿焚阀避屉僻瞅靴魔刑哼砖执绞革彻迁泰迫批鼎标牺炊援射俱弗矣辩脆拦怖蟋蟀诞澡械授涡逆纬砂庚域锲毯陡缀幽雅案拙薄糊恍惚德鹊婆蝉崖渡寇冀副榴".split("");
-
-    // 去重并生成年级数据
     function uniqueChars(arr) {
       return [...new Set(arr.filter(c => c && c.length === 1))];
     }
@@ -491,10 +454,9 @@ const GRADE_3_CHARS = (
       { id: 6, badge: "六年级", title: "六年级 · 冲刺巩固", desc: "六年级写字表 + 易错复习", chars: uniqueChars(GRADE_6_CHARS).map(getCharInfo) }
     ];
 
-    // 当前生效关卡（年级模式 or 全库随机）
     let activeLevel = GRADE_LEVELS[0];
 
-    // ========== 3. 音效引擎（保持不变） ==========
+    // ========== 3. 音效引擎 ==========
     class SoundEngine {
       constructor() { this.enabled = true; this.ctx = null; }
       init() {
@@ -571,7 +533,7 @@ const GRADE_3_CHARS = (
 
     // ========== 4. 状态管理 ==========
     const state = {
-      mode: 'grade', // 'grade' | 'random'
+      mode: 'grade', // 'grade' | 'random' | 'custom'
       currentLevelIdx: 0,
       randomRoundCount: 0,
       currentWordIdx: 0,
@@ -582,6 +544,8 @@ const GRADE_3_CHARS = (
       completedStrokes: 0,
       isTransitioning: false
     };
+
+    const CUSTOM_STORAGE_KEY = 'moyun_custom_levels_v1';
 
     function loadProgress() {
       try {
@@ -645,7 +609,18 @@ const GRADE_3_CHARS = (
       victoryLevelName: document.getElementById('victory-level-name'),
       victoryChars: document.getElementById('victory-chars'),
       btnReplayLevel: document.getElementById('btn-replay-level'),
-      btnNextLevel: document.getElementById('btn-next-level')
+      btnNextLevel: document.getElementById('btn-next-level'),
+      // 自定义
+      btnCustomLevel: document.getElementById('btn-custom-level'),
+      modalCustom: document.getElementById('modal-custom'),
+      btnCloseCustom: document.getElementById('btn-close-custom'),
+      customCharsInput: document.getElementById('custom-chars-input'),
+      customCount: document.getElementById('custom-count'),
+      btnPracticeAll: document.getElementById('btn-practice-all'),
+      btnPracticeRandom5: document.getElementById('btn-practice-random5'),
+      customLevelName: document.getElementById('custom-level-name'),
+      btnSaveCustom: document.getElementById('btn-save-custom'),
+      savedCustomList: document.getElementById('saved-custom-list')
     };
 
     // ========== 6. 反馈 ==========
@@ -810,12 +785,11 @@ const GRADE_3_CHARS = (
       });
     }
 
-    // ========== 9. 年级 / 随机逻辑 ==========
+    // ========== 9. 年级 / 随机 / 自定义逻辑 ==========
     function startLevel(levelIdx) {
       state.mode = 'grade';
       state.currentLevelIdx = levelIdx;
       activeLevel = GRADE_LEVELS[levelIdx];
-      // 每次进入年级都随机抽 5 个字作为本关
       const pool = [...activeLevel.chars];
       for (let i = pool.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -825,6 +799,7 @@ const GRADE_3_CHARS = (
       state.currentWordIdx = 0;
       els.modalLevels.classList.add('hidden');
       els.modalVictory.classList.add('hidden');
+      els.modalCustom.classList.add('hidden');
       loadCurrentCharacter();
     }
 
@@ -852,10 +827,8 @@ const GRADE_3_CHARS = (
     function startFullRandom() {
       state.mode = 'random';
       state.randomRoundCount++;
-      // 合并所有年级字
       let all = [];
       GRADE_LEVELS.forEach(g => all = all.concat(g.chars));
-      // 去重
       const seen = new Set();
       all = all.filter(c => {
         if (seen.has(c.char)) return false;
@@ -878,6 +851,74 @@ const GRADE_3_CHARS = (
       els.modalVictory.classList.add('hidden');
       loadCurrentCharacter();
     }
+
+    // ===== 自定义关卡核心 =====
+    function extractChineseChars(str) {
+      const matches = str.match(/[\u4e00-\u9fff]/g) || [];
+      return [...new Set(matches)];
+    }
+
+    function updateCustomCount() {
+      const text = els.customCharsInput.value;
+      const chars = extractChineseChars(text);
+      els.customCount.textContent = chars.length;
+    }
+
+    function startCustomPractice(chars) {
+      if (chars.length === 0) {
+        alert('请先输入至少一个汉字');
+        return;
+      }
+      const practiceList = chars.map(c => getCharInfo(c));
+      state.mode = 'custom';
+      activeLevel = {
+        id: `custom-${Date.now()}`,
+        badge: "自定义",
+        title: "自定义关卡",
+        desc: `共 ${practiceList.length} 字`,
+        chars: practiceList
+      };
+      state.currentWordIdx = 0;
+      els.modalCustom.classList.add('hidden');
+      els.modalVictory.classList.add('hidden');
+      loadCurrentCharacter();
+    }
+
+    function renderSavedCustomLevels() {
+      const saved = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) || '[]');
+      if (saved.length === 0) {
+        els.savedCustomList.innerHTML = '<p class="text-center text-xs text-[#8A8277] py-3">暂无保存的自定义关卡</p>';
+        return;
+      }
+      els.savedCustomList.innerHTML = saved.map(item => `
+        <div class="flex items-center justify-between bg-[#FFFDF9] p-2.5 rounded-xl border border-[#E4DAC7]">
+          <div class="flex-1 min-w-0">
+            <div class="font-semibold text-sm text-[#1E1C1A] truncate">${item.name}</div>
+            <div class="text-[11px] text-[#8A8277]">${item.chars.length} 字 · ${new Date(item.created).toLocaleDateString()}</div>
+          </div>
+          <div class="flex gap-1.5 ml-2 shrink-0">
+            <button onclick="loadSavedCustom(${item.id})" class="px-2.5 py-1 text-xs bg-[#C83E37] text-white rounded-lg font-medium">练习</button>
+            <button onclick="deleteSavedCustom(${item.id})" class="px-2.5 py-1 text-xs bg-red-500 text-white rounded-lg font-medium">删</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.loadSavedCustom = function(id) {
+      const saved = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) || '[]');
+      const item = saved.find(s => s.id === id);
+      if (!item) return;
+      els.customCharsInput.value = item.chars.join('');
+      updateCustomCount();
+    };
+
+    window.deleteSavedCustom = function(id) {
+      if (!confirm('确定删除这个自定义关卡吗？')) return;
+      let saved = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) || '[]');
+      saved = saved.filter(s => s.id !== id);
+      localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(saved));
+      renderSavedCustomLevels();
+    };
 
     function handleLevelVictory() {
       sound.playLevelVictory();
@@ -903,8 +944,8 @@ const GRADE_3_CHARS = (
         `;
         els.victoryChars.appendChild(box);
       });
-      if (state.mode === 'random') {
-        els.btnNextLevel.textContent = '再来5个全库字';
+      if (state.mode === 'random' || state.mode === 'custom') {
+        els.btnNextLevel.textContent = state.mode === 'custom' ? '再练一遍自定义' : '再来5个全库字';
       } else if (state.currentLevelIdx >= GRADE_LEVELS.length - 1) {
         els.btnNextLevel.textContent = '重温一年级';
       } else {
@@ -1000,7 +1041,7 @@ const GRADE_3_CHARS = (
 
     els.btnReplayLevel.addEventListener('click', () => {
       sound.init();
-      if (state.mode === 'random') {
+      if (state.mode === 'random' || state.mode === 'custom') {
         state.currentWordIdx = 0;
         els.modalVictory.classList.add('hidden');
         loadCurrentCharacter();
@@ -1013,6 +1054,10 @@ const GRADE_3_CHARS = (
       sound.init();
       if (state.mode === 'random') {
         startFullRandom();
+      } else if (state.mode === 'custom') {
+        state.currentWordIdx = 0;
+        els.modalVictory.classList.add('hidden');
+        loadCurrentCharacter();
       } else {
         const nextIdx = (state.currentLevelIdx + 1) % GRADE_LEVELS.length;
         startLevel(nextIdx);
@@ -1027,6 +1072,59 @@ const GRADE_3_CHARS = (
     els.btnModalRandom.addEventListener('click', () => {
       sound.init();
       startFullRandom();
+    });
+
+    // ===== 自定义关卡事件 =====
+    els.btnCustomLevel.addEventListener('click', () => {
+      sound.init();
+      els.modalCustom.classList.remove('hidden');
+      renderSavedCustomLevels();
+      updateCustomCount();
+    });
+
+    els.btnCloseCustom.addEventListener('click', () => {
+      els.modalCustom.classList.add('hidden');
+    });
+
+    els.modalCustom.addEventListener('click', (e) => {
+      if (e.target === els.modalCustom) els.modalCustom.classList.add('hidden');
+    });
+
+    els.customCharsInput.addEventListener('input', updateCustomCount);
+
+    els.btnPracticeAll.addEventListener('click', () => {
+      const chars = extractChineseChars(els.customCharsInput.value);
+      startCustomPractice(chars);
+    });
+
+    els.btnPracticeRandom5.addEventListener('click', () => {
+      let chars = extractChineseChars(els.customCharsInput.value);
+      if (chars.length === 0) {
+        alert('请先输入至少一个汉字');
+        return;
+      }
+      chars = chars.sort(() => Math.random() - 0.5).slice(0, 5);
+      startCustomPractice(chars);
+    });
+
+    els.btnSaveCustom.addEventListener('click', () => {
+      const chars = extractChineseChars(els.customCharsInput.value);
+      if (chars.length === 0) {
+        alert('没有可保存的汉字');
+        return;
+      }
+      const name = els.customLevelName.value.trim() || `自定义 ${new Date().toLocaleDateString()}`;
+      const saved = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) || '[]');
+      saved.push({
+        id: Date.now(),
+        name,
+        chars,
+        created: new Date().toISOString()
+      });
+      localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(saved));
+      alert(`已保存「${name}」（共 ${chars.length} 字）`);
+      els.customLevelName.value = '';
+      renderSavedCustomLevels();
     });
 
     let resizeTimer = null;
