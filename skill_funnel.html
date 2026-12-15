@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>技能漏斗 - 交互式成长可视化</title>
+    <!-- 引入 Tailwind CSS 进行布局与现代 UI 样式设计 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Tone.js 用于生成清脆悦耳的交互音效（水滴声、升级音效） -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- 引入 FontAwesome 图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 引入 Google Fonts Noto Sans SC 保证中文字体美观 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0f172a 60%, #020617 100%);
+            color: #f8fafc;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 玻璃拟态卡片与容器样式 */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.45);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+
+        /* 悬浮按钮光效 */
+        .btn-glow {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-glow:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.4);
+        }
+        .btn-glow:active {
+            transform: translateY(1px) scale(0.97);
+        }
+
+        /* 画布自适应容器 */
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            height: 520px;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.6) 0%, rgba(30, 41, 59, 0.3) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.4);
+        }
+
+        @media (max-width: 768px) {
+            #canvas-container {
+                height: 440px;
+            }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.5);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.8);
+        }
+
+        /* 升级提示飘字动画 */
+        @keyframes floatUpFade {
+            0% { opacity: 0; transform: translateY(10px) scale(0.8); }
+            20% { opacity: 1; transform: translateY(0px) scale(1.05); }
+            80% { opacity: 1; transform: translateY(-15px) scale(1); }
+            100% { opacity: 0; transform: translateY(-30px) scale(0.95); }
+        }
+        .toast-anim {
+            animation: floatUpFade 2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-3 sm:p-6">
+
+    <!-- 顶部导航与全局操作栏 -->
+    <header class="max-w-7xl w-full mx-auto flex flex-col md:flex-row items-center justify-between gap-4 mb-5 glass-panel rounded-2xl p-4 sm:px-6">
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                <i class="fa-solid fa-filter text-white text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-xl sm:text-2xl font-black tracking-wide bg-clip-text text-transparent bg-gradient-to-r from-white via-indigo-200 to-purple-200">
+                    技能成长漏斗
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-400">点击漏斗投入时间与练习，见证点滴积累汇聚成瓶</p>
+            </div>
+        </div>
+
+        <!-- 快捷功能按钮组 -->
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            <!-- 音效开关 -->
+            <button id="btn-sound" class="btn-glow px-3.5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-slate-200 text-sm font-medium flex items-center gap-2" title="切换水滴音效">
+                <i id="sound-icon" class="fa-solid fa-volume-high text-indigo-400"></i>
+                <span class="hidden sm:inline">音效开启</span>
+            </button>
+
+            <!-- 一键全面投入 -->
+            <button id="btn-rain" class="btn-glow px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-sm font-bold shadow-lg shadow-indigo-600/30 flex items-center gap-2">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>一键全面投入</span>
+            </button>
+
+            <!-- 重置按钮 -->
+            <button id="btn-reset" class="btn-glow px-3.5 py-2.5 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-800/50 text-rose-300 text-sm font-medium flex items-center gap-2">
+                <i class="fa-solid fa-rotate-left"></i>
+                <span class="hidden sm:inline">重置</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 核心互动舞台区域 -->
+    <main class="max-w-7xl w-full mx-auto flex-1 flex flex-col gap-5">
+        
+        <!-- 顶部提示条与总经验展示 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 px-2">
+            <div class="flex items-center gap-2 text-xs sm:text-sm text-indigo-200 bg-indigo-950/50 border border-indigo-500/20 px-3.5 py-1.5 rounded-full">
+                <i class="fa-solid fa-hand-pointer text-indigo-400 animate-bounce"></i>
+                <span>提示：直接点击上方任意<strong>玻璃漏斗</strong>（或长按连发），即可掉落能量光球！</span>
+            </div>
+            <div class="flex items-center gap-4 text-sm">
+                <div class="text-slate-400">总投入能量：<strong id="total-drops" class="text-white font-bold text-base">0</strong> 滴</div>
+            </div>
+        </div>
+
+        <!-- 物理动画交互 Canvas 容器 -->
+        <div id="canvas-container" class="relative group">
+            <canvas id="funnelCanvas"></canvas>
+            
+            <!-- 浮层快捷投入按钮（对应6个漏斗正上方，方便移动端与精确点击） -->
+            <div id="overlay-controls" class="absolute top-3 left-0 w-full grid grid-cols-6 pointer-events-none px-1 sm:px-6">
+                <!-- 由 JS 动态填充 6 个快捷投入按钮 -->
+            </div>
+
+            <!-- 浮层底部瓶子状态标签（同步显示等级与百分比） -->
+            <div id="overlay-labels" class="absolute bottom-3 left-0 w-full grid grid-cols-6 pointer-events-none px-1 sm:px-6">
+                <!-- 由 JS 动态填充 6 个瓶子铭牌 -->
+            </div>
+        </div>
+
+        <!-- 底部 6 大技能详细进度卡片 -->
+        <section id="skill-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
+            <!-- 由 JS 动态渲染 6 个技能详情卡片 -->
+        </section>
+
+    </main>
+
+    <!-- 自定义重置确认对话框（遵循禁止使用原生 confirm() 的规范） -->
+    <div id="modal-reset" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-6 border border-rose-500/30 shadow-2xl text-center">
+            <div class="w-14 h-14 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-400 flex items-center justify-center mx-auto mb-4 text-2xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-2">确定要清空所有瓶子吗？</h3>
+            <p class="text-sm text-slate-400 mb-6">重置后，六个技能瓶的等级与液面高度都将恢复到初始状态，此操作不可撤销。</p>
+            <div class="flex items-center justify-center gap-3">
+                <button id="btn-cancel-reset" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition">
+                    取消
+                </button>
+                <button id="btn-confirm-reset" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold shadow-lg shadow-rose-600/30 transition">
+                    确认清空
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 全局通知提示容器 -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 技能漏斗交互应用核心逻辑
+         * 包含：6大技能数据模型、物理粒子与流体波浪引擎、音效合成器与UI同步
+         * ============================================================================
+         */
+
+        // 1. 定义六大核心技能配置（颜色、渐变、图标、初始状态）
+        const SKILLS_CONFIG = [
+            {
+                id: 'drawing',
+                name: '画画',
+                enName: 'Art & Painting',
+                icon: 'fa-palette',
+                primaryColor: '#ff4d8d',   // 霓虹粉红
+                secondaryColor: '#ff9a9e',
+                glowColor: 'rgba(255, 77, 141, 0.6)',
+                note: 'C5'
+            },
+            {
+                id: 'dancing',
+                name: '跳舞',
+                enName: 'Dance & Rhythm',
+                icon: 'fa-music',
+                primaryColor: '#a855f7',   // 梦幻紫罗兰
+                secondaryColor: '#d8b4fe',
+                glowColor: 'rgba(168, 85, 247, 0.6)',
+                note: 'D5'
+            },
+            {
+                id: 'reading',
+                name: '认字',
+                enName: 'Literacy & Reading',
+                icon: 'fa-book-open',
+                primaryColor: '#f59e0b',   // 琥珀金橙
+                secondaryColor: '#fde68a',
+                glowColor: 'rgba(245, 158, 11, 0.6)',
+                note: 'E5'
+            },
+            {
+                id: 'english',
+                name: '英语',
+                enName: 'English Language',
+                icon: 'fa-earth-americas',
+                primaryColor: '#06b6d4',   // 科技青蓝
+                secondaryColor: '#a5f3fc',
+                glowColor: 'rgba(6, 182, 212, 0.6)',
+                note: 'G5'
+            },
+            {
+                id: 'math',
+                name: '数学',
+                enName: 'Mathematics',
+                icon: 'fa-square-root-variable',
+                primaryColor: '#10b981',   // 翡翠绿光
+                secondaryColor: '#6ee7b7',
+                glowColor: 'rgba(16, 185, 129, 0.6)',
+                note: 'A5'
+            },
+            {
+                id: 'skating',
+                name: '轮滑',
+                enName: 'Roller Skating',
+                icon: 'fa-person-skating',
+                primaryColor: '#f97316',   // 活力电光橙红
+                secondaryColor: '#fdba74',
+                glowColor: 'rgba(249, 115, 22, 0.6)',
+                note: 'C6'
+            }
+        ];
+
+        // 2. 应用全局状态管理
+        const MAX_SKILL_LEVEL = 100;
+        const DROPS_PER_LEVEL = 50;
+
+        let appState = {
+            soundEnabled: true,
+            totalDrops: 0,
+            skills: SKILLS_CONFIG.map(cfg => ({
+                ...cfg,
+                level: 1,
+                xp: 0,
+                maxXp: DROPS_PER_LEVEL, // 每个等级固定需滴入 50 滴升级
+                visualFill: 0.12,      // 视觉液面高度百分比 (0.05 ~ 0.95)
+                targetFill: 0.12,      // 目标液面高度
+                wavePhase: Math.random() * Math.PI * 2,
+                waveAmplitude: 2,      // 波浪振幅（水滴滴入时会激起涟漪）
+                bubbles: []            // 瓶内悬浮光点/气泡
+            }))
+        };
+
+        // 尝试从 localStorage 恢复存档
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('skill_funnel_save_v2');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    appState.totalDrops = parsed.totalDrops || 0;
+                    if (parsed.skills && parsed.skills.length === SKILLS_CONFIG.length) {
+                        parsed.skills.forEach((s, idx) => {
+                            const lv = Math.min(MAX_SKILL_LEVEL, Math.max(1, s.level || 1));
+                            appState.skills[idx].level = lv;
+                            appState.skills[idx].maxXp = DROPS_PER_LEVEL;
+                            appState.skills[idx].xp = lv >= MAX_SKILL_LEVEL ? 0 : Math.min(DROPS_PER_LEVEL - 1, s.xp || 0);
+                            const ratio = lv >= MAX_SKILL_LEVEL
+                                ? 0.92
+                                : Math.min(0.92, 0.12 + (appState.skills[idx].xp / appState.skills[idx].maxXp) * 0.8);
+                            appState.skills[idx].visualFill = ratio;
+                            appState.skills[idx].targetFill = ratio;
+                        });
+                    }
+                }
+            } catch (e) {
+                console.warn('读取存档失败，使用默认初始状态', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                const toSave = {
+                    totalDrops: appState.totalDrops,
+                    skills: appState.skills.map(s => ({
+                        id: s.id,
+                        level: s.level,
+                        xp: s.xp,
+                        maxXp: s.maxXp
+                    }))
+                };
+                localStorage.setItem('skill_funnel_save_v2', JSON.stringify(toSave));
+            } catch (e) {
+                console.warn('保存进度失败', e);
+            }
+        }
+
+        // 3. Tone.js 音效合成器初始化
+        let dropSynth = null;
+        let levelUpSynth = null;
+
+        function initAudio() {
+            if (dropSynth) return;
+            try {
+                dropSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'sine' },
+                    envelope: {
+                        attack: 0.005,
+                        decay: 0.15,
+                        sustain: 0.02,
+                        release: 0.3
+                    },
+                    volume: -12
+                }).toDestination();
+
+                levelUpSynth = new Tone.PolySynth(Tone.TriangleSynth, {
+                    oscillator: { type: 'triangle' },
+                    envelope: {
+                        attack: 0.02,
+                        decay: 0.3,
+                        sustain: 0.2,
+                        release: 0.8
+                    },
+                    volume: -8
+                }).toDestination();
+            } catch (e) {
+                console.warn('音频引擎初始化受限', e);
+            }
+        }
+
+        function playDropSound(note) {
+            if (!appState.soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                initAudio();
+                if (dropSynth) {
+                    dropSynth.triggerAttackRelease(note, '16n');
+                }
+            } catch (e) {}
+        }
+
+        function playLevelUpSound() {
+            if (!appState.soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                initAudio();
+                if (levelUpSynth) {
+                    const now = Tone.now();
+                    levelUpSynth.triggerAttackRelease(['C5', 'E5', 'G5', 'B5'], '8n', now);
+                    levelUpSynth.triggerAttackRelease(['C6'], '4n', now + 0.15);
+                }
+            } catch (e) {}
+        }
+
+        // 4. Canvas 物理粒子与几何布局系统
+        const canvas = document.getElementById('funnelCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvas-container');
+
+        let width = 0;
+        let height = 0;
+        let dpr = window.devicePixelRatio || 1;
+
+        // 物理实体集合
+        let fallingDrops = [];    // 正在漏斗中滑落或下滴的能量球
+        let splashParticles = []; // 落入液面激起的水花粒子
+        let columnGeometries = []; // 每列的漏斗与瓶子精确坐标
+
+        // 响应式调整画布尺寸并计算 6 组漏斗与瓶子的几何参数
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            width = Math.max(300, rect.width || container.clientWidth || 800);
+            height = Math.max(240, rect.height || container.clientHeight || 480);
+            dpr = window.devicePixelRatio || 1;
+
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            calculateGeometries();
+        }
+
+        function calculateGeometries() {
+            columnGeometries = [];
+            const count = appState.skills.length;
+            const sidePadding = width < 640 ? 6 : 24;
+            const usableWidth = Math.max(120, width - sidePadding * 2);
+            const colWidth = usableWidth / count;
+
+            // 垂直比例分配
+            const funnelTopY = height * 0.11;
+            const funnelConeBottomY = height * 0.30;
+            const funnelNeckBottomY = height * 0.40;
+
+            const bottleNeckTopY = height * 0.50;
+            const bottleBodyTopY = height * 0.56;
+            const bottleBottomY = height * 0.87;
+
+            for (let i = 0; i < count; i++) {
+                const centerX = sidePadding + colWidth * (i + 0.5);
+                // 自适应宽度上限（保障6列并排时互不重叠）
+                const maxElementWidth = Math.max(24, Math.min(colWidth * 0.84, 118));
+
+                const funnelTopRadius = Math.max(12, maxElementWidth * 0.48);
+                const funnelNeckRadius = Math.max(3.5, Math.min(7, maxElementWidth * 0.08));
+
+                const bottleBodyRadius = Math.max(11, maxElementWidth * 0.44);
+                const bottleNeckRadius = Math.max(5.5, Math.min(13, maxElementWidth * 0.16));
+
+                columnGeometries.push({
+                    index: i,
+                    centerX,
+                    colWidth,
+                    hoverIntensity: 0, // 鼠标悬停高亮平滑值
+                    funnel: {
+                        topY: funnelTopY,
+                        coneBottomY: funnelConeBottomY,
+                        neckBottomY: funnelNeckBottomY,
+                        topRadius: funnelTopRadius,
+                        neckRadius: funnelNeckRadius
+                    },
+                    bottle: {
+                        neckTopY: bottleNeckTopY,
+                        bodyTopY: bottleBodyTopY,
+                        bottomY: bottleBottomY,
+                        bodyRadius: bottleBodyRadius,
+                        neckRadius: bottleNeckRadius,
+                        bodyHeight: Math.max(20, bottleBottomY - bottleBodyTopY)
+                    }
+                });
+            }
+        }
+
+        // 初始化瓶内上升气泡
+        function initBubbles() {
+            appState.skills.forEach(skill => {
+                skill.bubbles = [];
+                for (let i = 0; i < 10; i++) {
+                    skill.bubbles.push({
+                        rx: (Math.random() - 0.5) * 1.4, // 相对瓶宽偏移 (-0.7 ~ 0.7)
+                        ry: Math.random(),               // 相对液面高度 (0 ~ 1)
+                        radius: 1.5 + Math.random() * 2.5,
+                        speed: 0.003 + Math.random() * 0.005,
+                        wobble: Math.random() * Math.PI * 2
+                    });
+                }
+            });
+        }
+
+        // 5. 核心交互动作：向指定漏斗投入能量光球
+        function spawnDrop(skillIndex, customOffsetX = null) {
+            const geo = columnGeometries[skillIndex];
+            const skill = appState.skills[skillIndex];
+            if (!geo || !skill) return;
+
+            const offset = customOffsetX !== null
+                ? customOffsetX
+                : (Math.random() - 0.5) * (geo.funnel.topRadius * 1.3);
+
+            fallingDrops.push({
+                skillIndex,
+                x: geo.centerX + offset,
+                y: geo.funnel.topY - 14,
+                vx: 0,
+                vy: 1.8 + Math.random() * 1.2,
+                radius: width < 640 ? 4.5 : 6,
+                phase: 'funnel', // 'funnel' (漏斗内汇聚) -> 'neck' (细颈加速) -> 'falling' (自由落入瓶中)
+                trail: [],
+                color: skill.primaryColor,
+                secondaryColor: skill.secondaryColor
+            });
+
+            // 漏斗轻微受激反馈
+            geo.hoverIntensity = Math.min(1, geo.hoverIntensity + 0.35);
+        }
+
+        // 光球落入瓶中液面时的结算与特效
+        function onDropEnterBottle(drop) {
+            const skill = appState.skills[drop.skillIndex];
+            const geo = columnGeometries[drop.skillIndex];
+            if (!skill || !geo) return;
+
+            appState.totalDrops += 1;
+
+            // 计算当前液面 Y 坐标
+            const liquidHeight = geo.bottle.bodyHeight * skill.visualFill;
+            const surfaceY = geo.bottle.bottomY - liquidHeight;
+
+            // 激发波浪涟漪与水花粒子
+            skill.waveAmplitude = Math.min(10, skill.waveAmplitude + 4.5);
+            createBurstParticles(drop.x, surfaceY, skill.primaryColor, 8, 1.0);
+            playDropSound(skill.note);
+
+            // 经验值增长与升级判断（上限 100 级，每级固定 50 滴）
+            if (skill.level >= MAX_SKILL_LEVEL) {
+                skill.level = MAX_SKILL_LEVEL;
+                skill.xp = 0;
+                skill.targetFill = 0.92;
+            } else {
+                skill.xp += 1;
+                if (skill.xp >= skill.maxXp) {
+                    skill.level += 1;
+                    if (skill.level >= MAX_SKILL_LEVEL) {
+                        skill.level = MAX_SKILL_LEVEL;
+                        skill.xp = 0;
+                        skill.targetFill = 0.92;
+                        playLevelUpSound();
+                        showToast(`👑 巅峰成就！「${skill.name}」已修炼至满级 Lv.${MAX_SKILL_LEVEL}！`, skill.primaryColor);
+                        createBurstParticles(geo.centerX, geo.bottle.bodyTopY + geo.bottle.bodyHeight * 0.5, '#fde047', 40, 2.0);
+                    } else {
+                        skill.xp = skill.xp - skill.maxXp;
+                        // 每个等级固定需滴入 50 滴升级
+                        skill.maxXp = DROPS_PER_LEVEL;
+
+                        // 升级特效与音效
+                        playLevelUpSound();
+                        showToast(`🎉 恭喜！「${skill.name}」升级到 Lv.${skill.level}！`, skill.primaryColor);
+                        createBurstParticles(geo.centerX, geo.bottle.bodyTopY + geo.bottle.bodyHeight * 0.5, '#fde047', 28, 1.6);
+                    }
+                }
+
+                // 更新目标液面高度（满级保持 92%，其余在 12% 到 92% 之间平滑上涨）
+                if (skill.level >= MAX_SKILL_LEVEL) {
+                    skill.targetFill = 0.92;
+                } else {
+                    const progressRatio = skill.xp / skill.maxXp;
+                    skill.targetFill = Math.min(0.92, 0.12 + progressRatio * 0.8);
+                }
+            }
+
+            saveState();
+            updateUI();
+        }
+
+        // 创建水花/升级闪光粒子
+        function createBurstParticles(x, y, color, count, speedScale = 1) {
+            for (let i = 0; i < count; i++) {
+                const angle = -Math.PI * Math.random(); // 向上散射为主
+                const speed = (1.5 + Math.random() * 3.5) * speedScale;
+                splashParticles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed * (Math.random() > 0.5 ? 1 : -1) * 0.7,
+                    vy: Math.sin(angle) * speed - 1.2,
+                    radius: 1.8 + Math.random() * 2.5,
+                    alpha: 1,
+                    decay: 0.022 + Math.random() * 0.02,
+                    color
+                });
+            }
+        }
+
+        // 6. 物理引擎每帧更新逻辑
+        function updatePhysics() {
+            // 更新漏斗悬停高亮衰减
+            columnGeometries.forEach(geo => {
+                geo.hoverIntensity = Math.max(0, geo.hoverIntensity - 0.03);
+            });
+
+            // 更新技能瓶流体动画
+            appState.skills.forEach(skill => {
+                // 液面高度平滑插值
+                skill.visualFill += (skill.targetFill - skill.visualFill) * 0.08;
+                // 波浪相位推进与振幅自然阻尼
+                skill.wavePhase += 0.07;
+                skill.waveAmplitude += (1.8 - skill.waveAmplitude) * 0.05;
+
+                // 更新瓶内气泡
+                skill.bubbles.forEach(b => {
+                    b.ry += b.speed;
+                    b.wobble += 0.05;
+                    if (b.ry > 0.96) {
+                        b.ry = 0.04;
+                        b.rx = (Math.random() - 0.5) * 1.4;
+                    }
+                });
+            });
+
+            // 更新下落能量球物理轨迹
+            for (let i = fallingDrops.length - 1; i >= 0; i--) {
+                const drop = fallingDrops[i];
+                const geo = columnGeometries[drop.skillIndex];
+                const skill = appState.skills[drop.skillIndex];
+
+                if (!geo || !skill) {
+                    fallingDrops.splice(i, 1);
+                    continue;
+                }
+
+                // 记录拖尾轨迹
+                drop.trail.push({ x: drop.x, y: drop.y });
+                if (drop.trail.length > 7) drop.trail.shift();
+
+                if (drop.phase === 'funnel') {
+                    // 在漏斗锥形区下滑并向中心轴收敛
+                    drop.vy = Math.min(4.8, drop.vy + 0.16);
+                    drop.y += drop.vy;
+
+                    // 计算当前高度处漏斗允许的最大半宽
+                    const progress = Math.max(0, Math.min(1, (drop.y - geo.funnel.topY) / (geo.funnel.coneBottomY - geo.funnel.topY)));
+                    const allowedHalfW = geo.funnel.topRadius * (1 - progress) + geo.funnel.neckRadius * progress - drop.radius * 0.6;
+
+                    const dx = drop.x - geo.centerX;
+                    if (Math.abs(dx) > allowedHalfW) {
+                        drop.x = geo.centerX + Math.sign(dx) * Math.max(0, allowedHalfW);
+                    } else {
+                        // 自然向中心漏斗口滑落
+                        drop.x += (geo.centerX - drop.x) * 0.14;
+                    }
+
+                    if (drop.y >= geo.funnel.coneBottomY) {
+                        drop.phase = 'neck';
+                        drop.x = geo.centerX;
+                    }
+                } else if (drop.phase === 'neck') {
+                    // 穿过漏斗细长导管
+                    drop.x = geo.centerX;
+                    drop.vy = Math.min(6.5, drop.vy + 0.25);
+                    drop.y += drop.vy;
+
+                    if (drop.y >= geo.funnel.neckBottomY) {
+                        drop.phase = 'falling';
+                    }
+                } else if (drop.phase === 'falling') {
+                    // 从漏斗嘴滴出，垂直落入下方瓶口与液面
+                    drop.vy = Math.min(9.5, drop.vy + 0.38);
+                    drop.y += drop.vy;
+
+                    const liquidHeight = geo.bottle.bodyHeight * skill.visualFill;
+                    const surfaceY = geo.bottle.bottomY - liquidHeight;
+
+                    if (drop.y >= surfaceY) {
+                        onDropEnterBottle(drop);
+                        fallingDrops.splice(i, 1);
+                    }
+                }
+            }
+
+            // 更新水花粒子
+            for (let i = splashParticles.length - 1; i >= 0; i--) {
+                const p = splashParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.18; // 重力
+                p.alpha -= p.decay;
+                if (p.alpha <= 0) {
+                    splashParticles.splice(i, 1);
+                }
+            }
+        }
+
+        // 7. Canvas 高质感渲染管线
+        function renderScene() {
+            ctx.clearRect(0, 0, width, height);
+
+            // 绘制背景微妙的科技网格光晕线
+            drawBackgroundGrid();
+
+            // 逐列绘制：连接光束 -> 玻璃瓶与液体 -> 能量球 -> 玻璃漏斗
+            columnGeometries.forEach((geo, idx) => {
+                const skill = appState.skills[idx];
+                drawGuideBeam(geo, skill);
+                drawGlassBottle(geo, skill);
+            });
+
+            // 绘制所有飞行中的能量光球
+            drawFallingDrops();
+
+            // 绘制前置玻璃漏斗（让光球看起来在漏斗玻璃内部滑动）
+            columnGeometries.forEach((geo, idx) => {
+                const skill = appState.skills[idx];
+                drawGlassFunnel(geo, skill);
+            });
+
+            // 绘制水花与升级星光粒子
+            drawSplashParticles();
+        }
+
+        function drawBackgroundGrid() {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.04)';
+            ctx.lineWidth = 1;
+            const step = 36;
+            for (let x = 0; x < width; x += step) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < height; y += step) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // 绘制漏斗嘴到瓶口之间的微弱能量引导光柱
+        function drawGuideBeam(geo, skill) {
+            ctx.save();
+            const grad = ctx.createLinearGradient(0, geo.funnel.neckBottomY, 0, geo.bottle.neckTopY);
+            grad.addColorStop(0, skill.glowColor);
+            grad.addColorStop(1, 'rgba(255,255,255,0)');
+
+            ctx.fillStyle = grad;
+            ctx.globalAlpha = 0.15 + geo.hoverIntensity * 0.25;
+            ctx.fillRect(
+                geo.centerX - geo.funnel.neckRadius * 1.2,
+                geo.funnel.neckBottomY,
+                geo.funnel.neckRadius * 2.4,
+                geo.bottle.neckTopY - geo.funnel.neckBottomY + 12
+            );
+            ctx.restore();
+        }
+
+        // 绘制下方玻璃瓶 + 动态波浪液体 + 刻度线
+        function drawGlassBottle(geo, skill) {
+            const { centerX, bottle } = geo;
+            const bodyHalfW = Math.max(8, bottle.bodyRadius);
+            const neckHalfW = Math.max(4, bottle.neckRadius);
+            const cornerR = Math.min(16, bodyHalfW * 0.35);
+
+            ctx.save();
+
+            // 构建瓶身闭合路径（包含瓶颈与圆角瓶底）
+            function traceBottlePath() {
+                ctx.beginPath();
+                // 从左上瓶口开始
+                ctx.moveTo(centerX - neckHalfW, bottle.neckTopY);
+                ctx.lineTo(centerX - neckHalfW, bottle.bodyTopY - 8);
+                // 瓶肩过渡到瓶身左侧
+                ctx.quadraticCurveTo(
+                    centerX - bodyHalfW, bottle.bodyTopY - 4,
+                    centerX - bodyHalfW, bottle.bodyTopY + cornerR
+                );
+                // 左侧壁到底部圆角
+                ctx.lineTo(centerX - bodyHalfW, bottle.bottomY - cornerR);
+                ctx.quadraticCurveTo(
+                    centerX - bodyHalfW, bottle.bottomY,
+                    centerX - bodyHalfW + cornerR, bottle.bottomY
+                );
+                // 瓶底水平线
+                ctx.lineTo(centerX + bodyHalfW - cornerR, bottle.bottomY);
+                ctx.quadraticCurveTo(
+                    centerX + bodyHalfW, bottle.bottomY,
+                    centerX + bodyHalfW, bottle.bottomY - cornerR
+                );
+                // 右侧壁向上到瓶肩
+                ctx.lineTo(centerX + bodyHalfW, bottle.bodyTopY + cornerR);
+                ctx.quadraticCurveTo(
+                    centerX + bodyHalfW, bottle.bodyTopY - 4,
+                    centerX + neckHalfW, bottle.bodyTopY - 8
+                );
+                // 右侧瓶颈到瓶口
+                ctx.lineTo(centerX + neckHalfW, bottle.neckTopY);
+                ctx.closePath();
+            }
+
+            // 1. 绘制瓶内微暗玻璃背景
+            traceBottlePath();
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+            ctx.fill();
+
+            // 2. 裁剪瓶身内部区域，绘制动态波浪液体与气泡
+            ctx.save();
+            traceBottlePath();
+            ctx.clip();
+
+            const liquidHeight = bottle.bodyHeight * skill.visualFill;
+            const surfaceY = bottle.bottomY - liquidHeight;
+
+            // 液体渐变色
+            const liquidGrad = ctx.createLinearGradient(0, surfaceY - 10, 0, bottle.bottomY);
+            liquidGrad.addColorStop(0, skill.secondaryColor);
+            liquidGrad.addColorStop(0.35, skill.primaryColor);
+            liquidGrad.addColorStop(1, '#0f172a');
+
+            ctx.beginPath();
+            ctx.moveTo(centerX - bodyHalfW - 5, bottle.bottomY + 5);
+            ctx.lineTo(centerX - bodyHalfW - 5, surfaceY);
+
+            // 正弦波浪液面
+            const waveStep = 3;
+            for (let wx = -bodyHalfW - 4; wx <= bodyHalfW + 4; wx += waveStep) {
+                const waveY = surfaceY + Math.sin(wx * 0.08 + skill.wavePhase) * skill.waveAmplitude;
+                ctx.lineTo(centerX + wx, waveY);
+            }
+
+            ctx.lineTo(centerX + bodyHalfW + 5, bottle.bottomY + 5);
+            ctx.closePath();
+            ctx.fillStyle = liquidGrad;
+            ctx.fill();
+
+            // 液面顶部高光亮边
+            ctx.beginPath();
+            for (let wx = -bodyHalfW; wx <= bodyHalfW; wx += waveStep) {
+                const waveY = surfaceY + Math.sin(wx * 0.08 + skill.wavePhase) * skill.waveAmplitude;
+                if (wx === -bodyHalfW) ctx.moveTo(centerX + wx, waveY);
+                else ctx.lineTo(centerX + wx, waveY);
+            }
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 绘制瓶内漂浮能量气泡
+            skill.bubbles.forEach(b => {
+                const bx = centerX + b.rx * (bodyHalfW * 0.72) + Math.sin(b.wobble) * 2.5;
+                const by = bottle.bottomY - b.ry * (liquidHeight - 6);
+                if (by > surfaceY + 4 && by < bottle.bottomY - 4) {
+                    ctx.beginPath();
+                    ctx.arc(bx, by, b.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+                    ctx.fill();
+                }
+            });
+
+            ctx.restore(); // 结束瓶身裁剪
+
+            // 3. 绘制玻璃瓶外轮廓高光与刻度线
+            traceBottlePath();
+            ctx.strokeStyle = geo.hoverIntensity > 0.1
+                ? skill.primaryColor
+                : 'rgba(255, 255, 255, 0.28)';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            // 瓶口厚玻璃唇边
+            ctx.beginPath();
+            ctx.roundRect(centerX - neckHalfW - 3, bottle.neckTopY - 3, (neckHalfW + 3) * 2, 5, 2.5);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.fill();
+
+            // 瓶身左侧竖向玻璃反光带
+            ctx.beginPath();
+            ctx.moveTo(centerX - bodyHalfW + 5, bottle.bodyTopY + cornerR);
+            ctx.lineTo(centerX - bodyHalfW + 5, bottle.bottomY - cornerR);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // 瓶身右侧容量刻度线 (25%, 50%, 75%)
+            [0.25, 0.5, 0.75].forEach(mark => {
+                const my = bottle.bottomY - bottle.bodyHeight * (0.12 + mark * 0.8);
+                const tickLen = mark === 0.5 ? 10 : 6;
+                ctx.beginPath();
+                ctx.moveTo(centerX + bodyHalfW - tickLen - 3, my);
+                ctx.lineTo(centerX + bodyHalfW - 3, my);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+            });
+
+            // 瓶身中央半透明等级水印
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.font = `900 ${width < 640 ? 11 : 14}px "Noto Sans SC", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+            ctx.shadowBlur = 4;
+            ctx.fillText(`Lv.${skill.level}`, centerX, bottle.bodyTopY + bottle.bodyHeight * 0.55);
+
+            ctx.restore();
+        }
+
+        // 绘制上方半透明玻璃漏斗
+        function drawGlassFunnel(geo, skill) {
+            const { centerX, funnel } = geo;
+            const topHalfW = Math.max(10, funnel.topRadius);
+            const neckHalfW = Math.max(3, funnel.neckRadius);
+
+            ctx.save();
+
+            // 漏斗外部交互光晕（悬停或点击时亮起）
+            if (geo.hoverIntensity > 0.02) {
+                const outerR = Math.max(16, topHalfW * 1.25);
+                const innerR = Math.max(2, outerR * 0.12);
+                const glowGrad = ctx.createRadialGradient(
+                    centerX, funnel.topY + (funnel.coneBottomY - funnel.topY) * 0.4, innerR,
+                    centerX, funnel.topY + (funnel.coneBottomY - funnel.topY) * 0.4, outerR
+                );
+                glowGrad.addColorStop(0, skill.glowColor);
+                glowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.globalAlpha = geo.hoverIntensity * 0.65;
+                ctx.fillStyle = glowGrad;
+                ctx.beginPath();
+                ctx.arc(centerX, funnel.topY + (funnel.coneBottomY - funnel.topY) * 0.4, outerR, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+
+            // 漏斗主体路径（锥形漏斗 + 细长下导管）
+            ctx.beginPath();
+            ctx.moveTo(centerX - topHalfW, funnel.topY);
+            ctx.lineTo(centerX - neckHalfW, funnel.coneBottomY);
+            ctx.lineTo(centerX - neckHalfW, funnel.neckBottomY);
+            ctx.lineTo(centerX + neckHalfW, funnel.neckBottomY);
+            ctx.lineTo(centerX + neckHalfW, funnel.coneBottomY);
+            ctx.lineTo(centerX + topHalfW, funnel.topY);
+            ctx.closePath();
+
+            // 半透明玻璃渐变填充
+            const glassGrad = ctx.createLinearGradient(centerX - topHalfW, funnel.topY, centerX + topHalfW, funnel.coneBottomY);
+            glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+            glassGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.06)');
+            glassGrad.addColorStop(1, 'rgba(255, 255, 255, 0.16)');
+            ctx.fillStyle = glassGrad;
+            ctx.fill();
+
+            // 玻璃边缘描边
+            ctx.strokeStyle = geo.hoverIntensity > 0.15 ? skill.primaryColor : 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+
+            // 漏斗顶部椭圆开口环（增强 3D 立体感）
+            ctx.beginPath();
+            ctx.ellipse(centerX, funnel.topY, topHalfW, Math.max(4, topHalfW * 0.18), 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+            ctx.fill();
+            ctx.strokeStyle = skill.primaryColor;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 锥壁左侧斜向高光反光条
+            ctx.beginPath();
+            ctx.moveTo(centerX - topHalfW * 0.72, funnel.topY + 8);
+            ctx.lineTo(centerX - neckHalfW * 1.4, funnel.coneBottomY - 6);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // 绘制下落能量光球及流光拖尾
+        function drawFallingDrops() {
+            ctx.save();
+            fallingDrops.forEach(drop => {
+                // 绘制流光拖尾
+                if (drop.trail.length > 1) {
+                    for (let i = 0; i < drop.trail.length - 1; i++) {
+                        const pt = drop.trail[i];
+                        const ratio = (i + 1) / drop.trail.length;
+                        ctx.beginPath();
+                        ctx.arc(pt.x, pt.y, drop.radius * ratio * 0.75, 0, Math.PI * 2);
+                        ctx.fillStyle = drop.color;
+                        ctx.globalAlpha = ratio * 0.45;
+                        ctx.fill();
+                    }
+                }
+
+                // 绘制光球主体
+                ctx.globalAlpha = 1;
+                ctx.shadowColor = drop.color;
+                ctx.shadowBlur = 12;
+
+                const ballGrad = ctx.createRadialGradient(
+                    drop.x - drop.radius * 0.3, drop.y - drop.radius * 0.3, 0.5,
+                    drop.x, drop.y, drop.radius
+                );
+                ballGrad.addColorStop(0, '#ffffff');
+                ballGrad.addColorStop(0.4, drop.secondaryColor);
+                ballGrad.addColorStop(1, drop.color);
+
+                ctx.beginPath();
+                ctx.arc(drop.x, drop.y, drop.radius, 0, Math.PI * 2);
+                ctx.fillStyle = ballGrad;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            });
+            ctx.restore();
+        }
+
+        // 绘制水花/星光粒子
+        function drawSplashParticles() {
+            ctx.save();
+            splashParticles.forEach(p => {
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.restore();
+        }
+
+        // 8. 交互事件处理（支持鼠标点击、长按连发、触屏点击与悬停检测）
+        let holdTimer = null;
+        let holdSkillIndex = -1;
+
+        function getSkillIndexAtPos(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+
+            for (let i = 0; i < columnGeometries.length; i++) {
+                const geo = columnGeometries[i];
+                const halfZone = geo.colWidth * 0.5;
+                if (Math.abs(x - geo.centerX) <= halfZone && y >= 0 && y <= height) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            const idx = getSkillIndexAtPos(e.clientX, e.clientY);
+            columnGeometries.forEach((geo, i) => {
+                if (i === idx) {
+                    geo.hoverIntensity = Math.max(geo.hoverIntensity, 0.55);
+                }
+            });
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            const idx = getSkillIndexAtPos(e.clientX, e.clientY);
+            if (idx !== -1) {
+                spawnDrop(idx);
+                holdSkillIndex = idx;
+                clearInterval(holdTimer);
+                holdTimer = setInterval(() => {
+                    if (holdSkillIndex !== -1) spawnDrop(holdSkillIndex);
+                }, 130);
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            holdSkillIndex = -1;
+            clearInterval(holdTimer);
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+                const touch = e.touches[0];
+                const idx = getSkillIndexAtPos(touch.clientX, touch.clientY);
+                if (idx !== -1) {
+                    e.preventDefault();
+                    spawnDrop(idx);
+                    holdSkillIndex = idx;
+                    clearInterval(holdTimer);
+                    holdTimer = setInterval(() => {
+                        if (holdSkillIndex !== -1) spawnDrop(holdSkillIndex);
+                    }, 140);
+                }
+            }
+        }, { passive: false });
+
+        window.addEventListener('touchend', () => {
+            holdSkillIndex = -1;
+            clearInterval(holdTimer);
+        });
+
+        // 9. DOM 浮层与底部卡片动态构建与同步
+        function buildStaticOverlayAndCards() {
+            const overlayControls = document.getElementById('overlay-controls');
+            const overlayLabels = document.getElementById('overlay-labels');
+            const skillCards = document.getElementById('skill-cards');
+
+            overlayControls.innerHTML = '';
+            overlayLabels.innerHTML = '';
+            skillCards.innerHTML = '';
+
+            appState.skills.forEach((skill, idx) => {
+                // 1) 漏斗正上方快捷投入按钮
+                const topBtnWrap = document.createElement('div');
+                topBtnWrap.className = 'flex justify-center';
+                topBtnWrap.innerHTML = `
+                    <button data-skill-idx="${idx}"
+                        class="funnel-quick-btn pointer-events-auto px-2 py-1 sm:px-3 sm:py-1.5 rounded-full text-xs font-bold text-white shadow-lg transition transform hover:scale-105 active:scale-95 flex items-center gap-1 border border-white/20"
+                        style="background: linear-gradient(135deg, ${skill.primaryColor}, #1e293b);">
+                        <i class="fa-solid ${skill.icon}"></i>
+                        <span class="hidden sm:inline">投入</span>
+                    </button>
+                `;
+                overlayControls.appendChild(topBtnWrap);
+
+                // 2) 瓶子下方名称与进度铭牌
+                const bottomLabelWrap = document.createElement('div');
+                bottomLabelWrap.className = 'flex flex-col items-center text-center';
+                bottomLabelWrap.innerHTML = `
+                    <div class="px-2 py-1 sm:px-2.5 rounded-xl bg-slate-900/80 border border-white/10 backdrop-blur-md shadow-md">
+                        <div class="text-xs sm:text-sm font-black text-white tracking-wide flex items-center justify-center gap-1">
+                            <span class="w-2 h-2 rounded-full inline-block" style="background:${skill.primaryColor}"></span>
+                            ${skill.name}
+                        </div>
+                        <div id="bottle-pct-${idx}" class="text-[10px] sm:text-xs font-semibold text-slate-300 mt-0.5">0%</div>
+                    </div>
+                `;
+                overlayLabels.appendChild(bottomLabelWrap);
+
+                // 3) 底部技能详细卡片
+                const card = document.createElement('div');
+                card.className = 'glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between transition hover:border-white/25';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm shadow-md"
+                                    style="background: linear-gradient(135deg, ${skill.primaryColor}, ${skill.secondaryColor});">
+                                    <i class="fa-solid ${skill.icon}"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-bold text-white leading-tight">${skill.name}</h3>
+                                    <span class="text-[10px] text-slate-400">${skill.enName}</span>
+                                </div>
+                            </div>
+                            <span id="card-lv-${idx}" class="px-2 py-0.5 rounded-md text-xs font-black bg-slate-800/90 border border-white/10"
+                                style="color: ${skill.secondaryColor}">Lv.${skill.level} / ${MAX_SKILL_LEVEL}</span>
+                        </div>
+
+                        <!-- 经验进度条 -->
+                        <div class="mt-2">
+                            <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                                <span>当前积累</span>
+                                <span id="card-xp-${idx}" class="font-medium text-slate-200">${skill.xp} / ${skill.maxXp} 滴</span>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-slate-800/90 overflow-hidden p-0.5 border border-white/5">
+                                <div id="card-bar-${idx}" class="h-full rounded-full transition-all duration-300"
+                                    style="width: 10%; background: linear-gradient(90deg, ${skill.primaryColor}, ${skill.secondaryColor});"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 单项投入操作按钮 -->
+                    <div class="mt-3 pt-2.5 border-t border-white/5 flex items-center gap-2">
+                        <button data-drop-one="${idx}"
+                            class="flex-1 py-1.5 rounded-lg text-xs font-bold text-white transition active:scale-95 hover:opacity-90"
+                            style="background: ${skill.primaryColor};">
+                            +1 滴练习
+                        </button>
+                        <button data-drop-five="${idx}"
+                            class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 transition active:scale-95"
+                            title="连续投入5滴能量">
+                            +5 深度
+                        </button>
+                    </div>
+                `;
+                skillCards.appendChild(card);
+            });
+
+            // 绑定浮层按钮与卡片按钮点击事件
+            document.querySelectorAll('.funnel-quick-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const idx = Number(btn.getAttribute('data-skill-idx'));
+                    spawnDrop(idx);
+                });
+            });
+
+            document.querySelectorAll('[data-drop-one]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.getAttribute('data-drop-one'));
+                    spawnDrop(idx);
+                });
+            });
+
+            document.querySelectorAll('[data-drop-five]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.getAttribute('data-drop-five'));
+                    for (let k = 0; k < 5; k++) {
+                        setTimeout(() => spawnDrop(idx), k * 85);
+                    }
+                });
+            });
+        }
+
+        // 实时刷新数字与进度条 UI
+        function updateUI() {
+            document.getElementById('total-drops').textContent = appState.totalDrops;
+
+            appState.skills.forEach((skill, idx) => {
+                const isMax = skill.level >= MAX_SKILL_LEVEL;
+                const pct = isMax ? 100 : Math.min(100, Math.round((skill.xp / skill.maxXp) * 100));
+                const bottlePctEl = document.getElementById(`bottle-pct-${idx}`);
+                const cardLvEl = document.getElementById(`card-lv-${idx}`);
+                const cardXpEl = document.getElementById(`card-xp-${idx}`);
+                const cardBarEl = document.getElementById(`card-bar-${idx}`);
+
+                if (bottlePctEl) bottlePctEl.textContent = isMax ? 'MAX' : `${pct}%`;
+                if (cardLvEl) cardLvEl.textContent = isMax ? `Lv.${MAX_SKILL_LEVEL} 满级` : `Lv.${skill.level} / ${MAX_SKILL_LEVEL}`;
+                if (cardXpEl) cardXpEl.textContent = isMax ? '已达最高等级' : `${skill.xp} / ${skill.maxXp} 滴`;
+                if (cardBarEl) cardBarEl.style.width = `${isMax ? 100 : Math.max(4, pct)}%`;
+            });
+        }
+
+        // 显示悬浮通知气泡
+        function showToast(message, accentColor = '#6366f1') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast-anim px-4 py-2 rounded-full bg-slate-900/95 text-white text-xs sm:text-sm font-bold shadow-xl border flex items-center gap-2 backdrop-blur-md';
+            toast.style.borderColor = accentColor;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 2100);
+        }
+
+        // 10. 顶部全局功能按钮事件绑定
+        // 音效开关
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            appState.soundEnabled = !appState.soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            const label = document.querySelector('#btn-sound span');
+            if (appState.soundEnabled) {
+                icon.className = 'fa-solid fa-volume-high text-indigo-400';
+                if (label) label.textContent = '音效开启';
+                showToast('🔊 水滴音效已开启', '#6366f1');
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-slate-500';
+                if (label) label.textContent = '音效静音';
+                showToast('🔇 音效已静音', '#64748b');
+            }
+        });
+
+        // 一键全面投入（六个漏斗同时降下多波能量雨）
+        document.getElementById('btn-rain').addEventListener('click', () => {
+            showToast('✨ 六维技能全面投入中！', '#a855f7');
+            for (let wave = 0; wave < 4; wave++) {
+                setTimeout(() => {
+                    appState.skills.forEach((_, idx) => {
+                        setTimeout(() => spawnDrop(idx), idx * 45);
+                    });
+                }, wave * 220);
+            }
+        });
+
+        // 重置确认弹窗交互
+        const modalReset = document.getElementById('modal-reset');
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            modalReset.classList.remove('hidden');
+            modalReset.classList.add('flex');
+        });
+        document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+            modalReset.classList.add('hidden');
+            modalReset.classList.remove('flex');
+        });
+        document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+            appState.totalDrops = 0;
+            appState.skills.forEach(s => {
+                s.level = 1;
+                s.xp = 0;
+                s.maxXp = DROPS_PER_LEVEL;
+                s.targetFill = 0.12;
+                s.waveAmplitude = 6;
+            });
+            fallingDrops = [];
+            saveState();
+            updateUI();
+            modalReset.classList.add('hidden');
+            modalReset.classList.remove('flex');
+            showToast('🔄 所有技能瓶已清空，重新开始积累吧！', '#f43f5e');
+        });
+
+        // 11. 主动画循环与窗口启动
+        function animateLoop() {
+            updatePhysics();
+            renderScene();
+            requestAnimationFrame(animateLoop);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        window.onload = function () {
+            loadState();
+            initBubbles();
+            buildStaticOverlayAndCards();
+            resizeCanvas();
+            updateUI();
+            animateLoop();
+        };
+    </script>
+</body>
+</html>
