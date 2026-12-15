@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>墨韵笔顺 · 汉字笔画顺序挑战</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Hanzi Writer 汉字笔顺库 -->
+  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+  <!-- 书法与中文衬线字体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --paper-bg: #F8F5EE;
+      --paper-card: #FCFBF7;
+      --ink-black: #1E1C1A;
+      --ink-gray: #6B655E;
+      --cinnabar-red: #C83E37;
+      --cinnabar-light: rgba(200, 62, 55, 0.28);
+      --gold-accent: #C59B48;
+      --jade-green: #2E6F5E;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--paper-bg);
+      color: var(--ink-black);
+      font-family: 'Noto Serif SC', 'PingFang SC', 'Microsoft YaHei', serif;
+      /* 宣纸细腻纹理 */
+      background-image: 
+        radial-gradient(rgba(180, 165, 140, 0.14) 1px, transparent 0),
+        radial-gradient(rgba(160, 145, 120, 0.1) 1px, transparent 0);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .font-calligraphy {
+      font-family: 'Ma Shan Zheng', 'KaiTi', 'STKaiti', cursive, serif;
+    }
+
+    /* 传统米字格容器 */
+    .mizige-box {
+      position: relative;
+      background-color: #FFFDF9;
+      border: 3px solid var(--cinnabar-red);
+      box-shadow: 
+        0 10px 28px -6px rgba(45, 35, 20, 0.14),
+        inset 0 0 24px rgba(200, 62, 55, 0.05);
+      touch-action: none; /* 防止移动端手写时页面滑动 */
+    }
+
+    /* 米字格内部边框装饰 */
+    .mizige-box::before {
+      content: '';
+      position: absolute;
+      inset: 4px;
+      border: 1px solid rgba(200, 62, 55, 0.35);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* SVG 米字格辅助线 */
+    .mizige-grid-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Hanzi Writer 目标层 */
+    #character-target {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* 写错笔画时的轻柔抖动动画 */
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .shake-error {
+      animation: gentleShake 0.36s ease-in-out;
+      border-color: #E11D48 !important;
+      box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.18), 0 10px 25px rgba(225, 29, 72, 0.15) !important;
+    }
+
+    /* 写对整字的印章盖章动效 */
+    @keyframes stampPop {
+      0% { transform: scale(2.2) rotate(-18deg); opacity: 0; }
+      60% { transform: scale(0.92) rotate(-8deg); opacity: 1; }
+      80% { transform: scale(1.04) rotate(-10deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-9deg); opacity: 1; }
+    }
+
+    .stamp-animate {
+      animation: stampPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 呼吸光晕提示 */
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+    .loading-pulse {
+      animation: pulseSoft 1.5s infinite ease-in-out;
+    }
+
+    /* 按钮水墨按压质感 */
+    .ink-btn {
+      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .ink-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* 自定义滚动条（用于关卡弹窗） */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #EFECE4;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C4B9A8;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between py-2 px-3 sm:py-4 sm:px-6 max-w-2xl mx-auto">
+
+  <!-- 顶部导航与关卡状态栏 -->
+  <header class="w-full bg-[#FCFBF7]/90 backdrop-blur-sm border border-[#E5DEC9] rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 shadow-sm">
+    <div class="flex items-center justify-between gap-2">
+      <!-- 左侧标题与关卡选择触发 -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#C83E37] text-[#FCFBF7] flex items-center justify-center font-calligraphy text-xl sm:text-2xl shadow-sm shrink-0">
+          墨
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-base font-bold tracking-wide text-[#1E1C1A]">墨韵笔顺</h1>
+            <span id="level-badge" class="text-[11px] sm:text-xs px-2 py-0.5 rounded-full bg-[#F3EDE0] text-[#8C6D3F] border border-[#E2D5BC] font-semibold">
+              第一关
+            </span>
+          </div>
+          <div class="mt-0.5 flex items-center gap-2">
+            <button id="btn-open-levels" class="flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#C83E37] hover:text-[#A62E28] transition">
+              <span id="level-title">基础高频字</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <button id="btn-random-5" title="从常用3000字库随机抽取5个字" class="ink-btn px-2 py-0.5 rounded-md bg-[#C83E37]/10 hover:bg-[#C83E37]/20 text-[#C83E37] border border-[#C83E37]/30 text-[11px] font-semibold">
+              🎲 换5个常用字
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧繁体字徽章与音效开关 -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#F4EFE4] border border-[#E2D9C5] text-xs text-[#6B655E]">
+          <span>简繁对照</span>
+          <span class="text-[#C83E37] font-bold">·</span>
+          <span>常用3000字</span>
+        </div>
+        <!-- 音效开关按钮 -->
+        <button id="btn-sound" title="开关音效" class="ink-btn p-2 rounded-xl bg-[#F4EFE4] hover:bg-[#EAE2D1] text-[#3A352F] border border-[#E2D9C5]">
+          <!-- 开启图标 -->
+          <svg id="icon-sound-on" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <!-- 静音图标 -->
+          <svg id="icon-sound-off" class="w-4 h-4 sm:w-5 sm:h-5 hidden text-[#9E9589]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 本关 5 字印章进度条 -->
+    <div class="mt-2.5 pt-2 border-t border-[#EFECE4] flex items-center justify-between gap-2">
+      <span class="text-[11px] sm:text-xs text-[#6B655E] font-medium shrink-0">本关进度：</span>
+      <div id="word-progress-dots" class="flex items-center gap-1.5 sm:gap-2.5 flex-1 justify-center">
+        <!-- JS 动态渲染 5 个汉字印章圆点 -->
+      </div>
+      <span id="word-index-text" class="text-xs font-bold text-[#C83E37] shrink-0">第 1 / 5 字</span>
+    </div>
+  </header>
+
+  <!-- 中部核心区域：汉字信息卡片 + 米字格书写区 -->
+  <main class="flex-1 flex flex-col items-center justify-center my-2 sm:my-3 gap-2.5 sm:gap-3.5 w-full">
+    
+    <!-- 汉字拼音、繁体对照与释义卡片 -->
+    <div class="w-full bg-[#FCFBF7] border border-[#E5DEC9] rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 shadow-sm flex items-center justify-between gap-2.5 sm:gap-3">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <!-- 简体拼音展示 -->
+        <div class="flex flex-col items-center justify-center bg-[#F6F1E6] border border-[#E6DCC8] rounded-xl px-2.5 py-1 shrink-0">
+          <span id="char-pinyin" class="text-xs sm:text-sm font-bold text-[#C83E37] tracking-wider">rén</span>
+          <span id="char-preview" class="text-lg sm:text-xl font-bold text-[#1E1C1A] leading-tight">人</span>
+        </div>
+        <!-- 对应繁体字对照框 -->
+        <div id="trad-box" class="flex flex-col items-center justify-center bg-[#FDF8F6] border border-[#E8D5CE] rounded-xl px-2.5 py-1 shrink-0">
+          <span id="trad-label" class="text-[10px] sm:text-[11px] font-semibold text-[#8A8277] leading-tight">繁体字</span>
+          <span id="char-trad" class="text-lg sm:text-xl font-bold text-[#6B655E] leading-tight">人</span>
+        </div>
+        <!-- 组词、部首与笔顺要点 -->
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <span id="char-radical" class="text-[11px] px-1.5 py-0.5 rounded bg-[#EFE9DC] text-[#7A633E] font-medium shrink-0">部首：人</span>
+            <span id="char-words" class="text-xs sm:text-sm font-semibold text-[#2C2824] truncate">组词：人民 · 人才</span>
+          </div>
+          <p id="char-tip" class="text-[11px] sm:text-xs text-[#6B655E] mt-0.5 line-clamp-1">
+            要点：先撇后捺，撇画舒展，捺画有脚
+          </p>
+        </div>
+      </div>
+
+      <!-- 当前笔画进度 -->
+      <div class="flex flex-col items-end shrink-0">
+        <span class="text-[11px] text-[#7A7267]">笔画进度</span>
+        <div class="flex items-baseline gap-0.5 mt-0.5">
+          <span id="stroke-current" class="text-base sm:text-lg font-bold text-[#C83E37]">0</span>
+          <span class="text-xs text-[#8A8277]">/</span>
+          <span id="stroke-total" class="text-xs sm:text-sm font-semibold text-[#4A453E]">1</span>
+          <span class="text-[11px] text-[#8A8277] ml-0.5">画</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 动态提示横幅（温和报错 / 鼓励提示） -->
+    <div id="feedback-banner" class="w-full py-1.5 px-3 rounded-xl text-center text-xs sm:text-sm font-medium bg-[#F3EDE0] text-[#5C5346] border border-[#E5DAC3] transition-all duration-200">
+      请在下方米字格中按正确笔顺描红书写
+    </div>
+
+    <!-- 居中大号米字格手写画布 -->
+    <div class="relative flex items-center justify-center w-full">
+      <div id="mizige-container" class="mizige-box rounded-2xl overflow-hidden transition-all duration-200" style="width: min(74vw, 310px); height: min(74vw, 310px);">
+        <!-- 传统米字格红色虚线背景 -->
+        <svg class="mizige-grid-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <!-- 横中线 -->
+          <line x1="0" y1="50" x2="100" y2="50" stroke="#C83E37" stroke-width="0.6" stroke-dasharray="2.2,2.2" stroke-opacity="0.45" />
+          <!-- 竖中线 -->
+          <line x1="50" y1="0" x2="50" y2="100" stroke="#C83E37" stroke-width="0.6" stroke-dasharray="2.2,2.2" stroke-opacity="0.45" />
+          <!-- 左上到右下斜线 -->
+          <line x1="0" y1="0" x2="100" y2="100" stroke="#C83E37" stroke-width="0.5" stroke-dasharray="2.2,2.2" stroke-opacity="0.32" />
+          <!-- 右上到左下斜线 -->
+          <line x1="100" y1="0" x2="0" y2="100" stroke="#C83E37" stroke-width="0.5" stroke-dasharray="2.2,2.2" stroke-opacity="0.32" />
+        </svg>
+
+        <!-- 加载状态遮罩（CDN 缓慢或切换汉字时显示） -->
+        <div id="canvas-loader" class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#FFFDF9]/90 text-[#6B655E]">
+          <div class="w-8 h-8 border-2 border-[#C83E37] border-t-transparent rounded-full animate-spin mb-2"></div>
+          <span id="loader-text" class="text-xs font-medium loading-pulse">正在研墨加载字帖...</span>
+        </div>
+
+        <!-- Hanzi Writer 交互绘制容器 -->
+        <div id="character-target"></div>
+
+        <!-- 完成当前字时的红色印章反馈 -->
+        <div id="char-complete-stamp" class="hidden pointer-events-none absolute bottom-3 right-3 z-20 px-2.5 py-1 border-2 border-[#C83E37] rounded-lg bg-[#FFFDF9]/90 text-[#C83E37] font-calligraphy text-lg sm:text-xl shadow-sm">
+          笔顺无误
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 底部操作工具栏 -->
+  <footer class="w-full bg-[#FCFBF7] border border-[#E5DEC9] rounded-2xl p-2.5 sm:p-3 shadow-sm">
+    <div class="grid grid-cols-3 gap-2 sm:gap-3">
+      <!-- 按钮 1：提示下一笔 -->
+      <button id="btn-hint-stroke" class="ink-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2.5 px-2 rounded-xl bg-[#F4EFE4] hover:bg-[#EAE1CE] text-[#3A352F] border border-[#E0D5BE] font-semibold text-xs sm:text-sm">
+        <svg class="w-4 h-4 text-[#C59B48]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+        </svg>
+        <span>提示下一笔</span>
+      </button>
+
+      <!-- 按钮 2：演示笔顺 -->
+      <button id="btn-animate-char" class="ink-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2.5 px-2 rounded-xl bg-[#C83E37] hover:bg-[#B2322B] text-white shadow-sm font-semibold text-xs sm:text-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>演示笔顺</span>
+      </button>
+
+      <!-- 按钮 3：清空重来 -->
+      <button id="btn-reset-char" class="ink-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2.5 px-2 rounded-xl bg-[#F4EFE4] hover:bg-[#EAE1CE] text-[#3A352F] border border-[#E0D5BE] font-semibold text-xs sm:text-sm">
+        <svg class="w-4 h-4 text-[#2E6F5E]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span>清空重来</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- 弹窗 1：关卡选择模态框 -->
+  <div id="modal-levels" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs">
+    <div class="bg-[#FCFBF7] border-2 border-[#D9CEB8] rounded-3xl w-full max-w-md max-h-[82dvh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#EAE2D3] flex items-center justify-between bg-[#F7F3E8]">
+        <div>
+          <h2 class="text-lg font-bold text-[#1E1C1A]">选择闯关章节</h2>
+          <p class="text-xs text-[#6B655E] mt-0.5">精选现代汉语常用3000字，每关5字</p>
+        </div>
+        <button id="btn-close-levels" class="p-2 rounded-full hover:bg-[#EAE1CE] text-[#5C5346]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <!-- 顶部随机抽字入口 -->
+      <div class="px-4 pt-3 pb-1">
+        <button id="btn-modal-random" class="ink-btn w-full p-3 rounded-2xl bg-gradient-to-r from-[#C83E37] to-[#B03029] text-white shadow-sm flex items-center justify-between">
+          <div class="text-left">
+            <div class="font-bold text-sm flex items-center gap-1.5">
+              <span>🎲 常用3000字 · 无限随机挑战</span>
+            </div>
+            <div class="text-[11px] text-white/85 mt-0.5">每次从 150+ 高频常用汉字库中随机抽取 5 个字</div>
+          </div>
+          <span class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-lg shrink-0">立即开局</span>
+        </button>
+      </div>
+      <div id="levels-list" class="p-4 pt-2 overflow-y-auto space-y-2.5">
+        <!-- JS 动态生成关卡卡片 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 2：古风通关文牒结算界面 -->
+  <div id="modal-victory" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+    <div class="bg-[#FCFBF7] border-2 border-[#C83E37] rounded-3xl w-full max-w-md p-5 sm:p-6 text-center shadow-2xl relative overflow-hidden">
+      <!-- 顶部印章装饰 -->
+      <div class="inline-flex items-center justify-center px-4 py-1.5 rounded-xl bg-[#C83E37] text-[#FCFBF7] font-calligraphy text-2xl sm:text-3xl shadow-md mb-2.5 transform -rotate-3 tracking-widest">
+        通关大吉
+      </div>
+      <h2 id="victory-level-name" class="text-lg sm:text-xl font-bold text-[#1E1C1A]">第一关 · 基础高频字</h2>
+      <p class="text-xs text-[#2E6F5E] font-semibold mt-1">笔顺全对 · 五字皆成</p>
+
+      <!-- 本关 5 字简繁对照复习卡片 -->
+      <div class="my-4 bg-[#F7F3E9] border border-[#E4D9C5] rounded-2xl p-3">
+        <span class="text-[11px] text-[#7A7267] font-medium block mb-2.5">本关五字 · 简繁对照复习</span>
+        <div id="victory-chars" class="grid grid-cols-5 gap-1.5 sm:gap-2">
+          <!-- JS 动态填充 -->
+        </div>
+      </div>
+
+      <!-- 底部操作按钮 -->
+      <div class="flex gap-3">
+        <button id="btn-replay-level" class="ink-btn flex-1 py-2.5 px-3 rounded-xl bg-[#F3EDE0] hover:bg-[#E7DEC9] text-[#3A352F] border border-[#DFD3BC] font-semibold text-sm">
+          再练一遍
+        </button>
+        <button id="btn-next-level" class="ink-btn flex-1 py-2.5 px-3 rounded-xl bg-[#C83E37] hover:bg-[#B03029] text-white font-semibold text-sm shadow-md">
+          挑战下一关
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. 现代汉语常用 3000 字精选池（150 个高频常用字，含精准繁体字对照）
+     * ============================================================================
+     */
+    const COMMON_3000_POOL = [
+      // 基础高频与自然
+      { char: "人", trad: "人", pinyin: "rén", radical: "人", words: "人民 · 人才", tip: "先撇后捺，撇画舒展，捺画有脚" },
+      { char: "大", trad: "大", pinyin: "dà", radical: "大", words: "大小 · 大家", tip: "先横，再撇，最后捺画舒展" },
+      { char: "天", trad: "天", pinyin: "tiān", radical: "大", words: "天空 · 今天", tip: "先写上两横（上短下长），再写撇、捺" },
+      { char: "水", trad: "水", pinyin: "shuǐ", radical: "水", words: "山水 · 喝水", tip: "先中间竖钩，再写左横撇，最后写右撇、捺" },
+      { char: "火", trad: "火", pinyin: "huǒ", radical: "火", words: "火车 · 生火", tip: "先写左右两点（点、短撇），再写中间撇、捺" },
+      { char: "山", trad: "山", pinyin: "shān", radical: "山", words: "高山 · 登山", tip: "先写中间长竖，再写左下竖折，最后写右短竖" },
+      { char: "日", trad: "日", pinyin: "rì", radical: "日", words: "日子 · 日月", tip: "先外后内再封口：竖、横折、中间短横、底横封口" },
+      { char: "月", trad: "月", pinyin: "yuè", radical: "月", words: "月亮 · 岁月", tip: "竖撇、横折钩后，自上而下写内部两短横" },
+      { char: "风", trad: "風", pinyin: "fēng", radical: "风", words: "春风 · 风景", tip: "先写外框撇、横斜钩，再写内部撇、点" },
+      { char: "云", trad: "雲", pinyin: "yún", radical: "二", words: "白云 · 风云", tip: "上两横（上短下长），再写撇折、点" },
+      { char: "雨", trad: "雨", pinyin: "yǔ", radical: "雨", words: "下雨 · 雨水", tip: "横、竖、横折钩、中竖后，依次写左两点、右两点" },
+      { char: "雪", trad: "雪", pinyin: "xuě", radical: "雨", words: "雪花 · 下雪", tip: "上雨字头，下「彐」横折、横、横" },
+      { char: "花", trad: "花", pinyin: "huā", radical: "艹", words: "鲜花 · 花朵", tip: "上草字头（横、竖、竖），下「化」先撇竖再撇竖弯钩" },
+      { char: "草", trad: "草", pinyin: "cǎo", radical: "艹", words: "小草 · 草原", tip: "自上而下：草字头、中间「日」、底部「十」" },
+      { char: "树", trad: "樹", pinyin: "shù", radical: "木", words: "大树 · 树木", tip: "左中右结构：木字旁、中间「又」、右边「寸」" },
+      { char: "木", trad: "木", pinyin: "mù", radical: "木", words: "木头 · 树木", tip: "先横后竖，再撇后捺，四笔舒展" },
+      { char: "林", trad: "林", pinyin: "lín", radical: "木", words: "树林 · 森林", tip: "左「木」捺变点，让位给右「木」舒展捺画" },
+      { char: "土", trad: "土", pinyin: "tǔ", radical: "土", words: "土地 · 泥土", tip: "先短横，再竖画，最后长横托底" },
+      { char: "田", trad: "田", pinyin: "tián", radical: "田", words: "田野 · 农田", tip: "先外框竖、横折，再写内部横、竖，最后封口" },
+      { char: "石", trad: "石", pinyin: "shí", radical: "石", words: "石头 · 宝石", tip: "横、长撇，下部写「口」" },
+      // 国家学习与高频简繁代表字
+      { char: "中", trad: "中", pinyin: "zhōng", radical: "丨", words: "中国 · 中间", tip: "先写「口」字（竖、横折、横），最后一笔长竖贯穿" },
+      { char: "国", trad: "國", pinyin: "guó", radical: "囗", words: "国家 · 中国", tip: "全包围：先外框（竖、横折），写完内部「玉」再底横封口" },
+      { char: "学", trad: "學", pinyin: "xué", radical: "子", words: "学习 · 学生", tip: "先写上三点（点、点、撇）与秃宝盖，再写下部「子」" },
+      { char: "生", trad: "生", pinyin: "shēng", radical: "生", words: "生活 · 学生", tip: "撇、横、横、竖，最后一笔长横封底" },
+      { char: "好", trad: "好", pinyin: "hǎo", radical: "女", words: "美好 · 好人", tip: "左「女」右「子」，女字旁第三笔变为提画" },
+      { char: "书", trad: "書", pinyin: "shū", radical: "乙", words: "读书 · 书本", tip: "横折、横折钩、竖，最后一笔右上点" },
+      { char: "龙", trad: "龍", pinyin: "lóng", radical: "龙", words: "龙舟 · 恐龙", tip: "横、撇、竖弯钩、右上点、撇" },
+      { char: "马", trad: "馬", pinyin: "mǎ", radical: "马", words: "马路 · 马上", tip: "横折、竖折折钩、长横（共三笔）" },
+      { char: "鸟", trad: "鳥", pinyin: "niǎo", radical: "鸟", words: "小鸟 · 飞鸟", tip: "撇、横折钩、点、竖折折钩、长横" },
+      { char: "鱼", trad: "魚", pinyin: "yú", radical: "鱼", words: "小鱼 · 金鱼", tip: "撇、横撇、田字框、中竖、横、底部长横" },
+      { char: "门", trad: "門", pinyin: "mén", radical: "门", words: "门口 · 大门", tip: "先写左上点，再写左竖，最后写横折钩" },
+      { char: "开", trad: "開", pinyin: "kāi", radical: "廾", words: "开心 · 打开", tip: "短横、长横、竖撇、右竖" },
+      { char: "关", trad: "關", pinyin: "guān", radical: "八", words: "关心 · 关闭", tip: "点、撇、短横、长横、撇、捺" },
+      { char: "东", trad: "東", pinyin: "dōng", radical: "一", words: "东西 · 东方", tip: "横、撇折、竖钩、左点、右点" },
+      { char: "车", trad: "車", pinyin: "chē", radical: "车", words: "汽车 · 火车", tip: "横、撇折、横、竖（共四笔）" },
+      { char: "见", trad: "見", pinyin: "jiàn", radical: "见", words: "看见 · 再见", tip: "竖、横折、撇、竖弯钩（共四笔）" },
+      { char: "贝", trad: "貝", pinyin: "bèi", radical: "贝", words: "宝贝 · 贝壳", tip: "竖、横折、撇、长点（共四笔）" },
+      { char: "长", trad: "長", pinyin: "cháng", radical: "长", words: "长江 · 成长", tip: "易错点：撇、横、竖提、捺，横在第二笔" },
+      { char: "气", trad: "氣", pinyin: "qì", radical: "气", words: "天气 · 空气", tip: "撇、横、横、横斜钩（共四笔）" },
+      { char: "飞", trad: "飛", pinyin: "fēi", radical: "飞", words: "飞机 · 飞翔", tip: "第一笔横斜钩要舒展，再写撇、点" },
+      { char: "电", trad: "電", pinyin: "diàn", radical: "田", words: "电话 · 电脑", tip: "「日」字中间一竖向下出头并向右弯钩" },
+      { char: "时", trad: "時", pinyin: "shí", radical: "日", words: "时间 · 小时", tip: "左「日」右「寸」，寸字横、竖钩、点" },
+      { char: "间", trad: "間", pinyin: "jiān", radical: "门", words: "时间 · 房间", tip: "门字框（点、竖、横折钩）后写内部「日」" },
+      { char: "这", trad: "這", pinyin: "zhè", radical: "辶", words: "这里 · 这样", tip: "先写「文」（点、横、撇、长点），最后写走之底" },
+      { char: "会", trad: "會", pinyin: "huì", radical: "人", words: "开会 · 学会", tip: "撇、捺、两横、撇折、点" },
+      { char: "对", trad: "對", pinyin: "duì", radical: "寸", words: "对比 · 面对", tip: "左「又」（横撇、长点），右「寸」（横、竖钩、点）" },
+      { char: "发", trad: "發", pinyin: "fā", radical: "又", words: "发现 · 出发", tip: "竖折、撇、横撇、捺、右上点" },
+      { char: "动", trad: "動", pinyin: "dòng", radical: "力", words: "运动 · 活动", tip: "左「云」（两横、撇折、点），右「力」（横折钩、撇）" },
+      { char: "乐", trad: "樂", pinyin: "lè", radical: "丿", words: "快乐 · 音乐", tip: "平撇、竖折、竖钩、左点、右点" },
+      { char: "体", trad: "體", pinyin: "tǐ", radical: "亻", words: "身体 · 体育", tip: "左单人旁，右「本」（木字加短横）" },
+      { char: "点", trad: "點", pinyin: "diǎn", radical: "灬", words: "点头 · 一点", tip: "竖、横、口，底部四点底（左点朝左，右三点朝右）" },
+      { char: "头", trad: "頭", pinyin: "tóu", radical: "大", words: "头发 · 开头", tip: "点、点、横、撇、长点" },
+      { char: "买", trad: "買", pinyin: "mǎi", radical: "乙", words: "买卖 · 购买", tip: "横钩、点、点、横、撇、长点" },
+      { char: "卖", trad: "賣", pinyin: "mài", radical: "十", words: "买卖 · 外卖", tip: "上部「十」，下部「买」（横钩、点、点、横、撇、点）" },
+      // 易错笔顺高频常用字
+      { char: "九", trad: "九", pinyin: "jiǔ", radical: "乙", words: "九月 · 九十", tip: "易错点：先写撇，第二笔再写横折弯钩" },
+      { char: "力", trad: "力", pinyin: "lì", radical: "力", words: "力量 · 努力", tip: "易错点：先写横折钩，第二笔再写撇" },
+      { char: "方", trad: "方", pinyin: "fāng", radical: "方", words: "方向 · 地方", tip: "易错点：点、横之后，先写横折钩，最后一笔才是撇" },
+      { char: "万", trad: "萬", pinyin: "wàn", radical: "一", words: "千万 · 万一", tip: "易错点：横画起笔后，第二笔先写横折钩，最后写撇" },
+      { char: "义", trad: "義", pinyin: "yì", radical: "丶", words: "意义 · 正义", tip: "易错点：第一笔先写上点，再写撇、捺" },
+      { char: "必", trad: "必", pinyin: "bì", radical: "心", words: "必须 · 一定", tip: "易错点：点、卧钩、点、撇、点，卧钩在第二笔" },
+      { char: "母", trad: "母", pinyin: "mǔ", radical: "毋", words: "母亲 · 父母", tip: "易错点：竖折、横折钩后，依次写上点、中间横、下点" },
+      { char: "片", trad: "片", pinyin: "piàn", radical: "片", words: "卡片 · 照片", tip: "易错点：竖撇、竖、横、横折，共四笔完成" },
+      { char: "区", trad: "區", pinyin: "qū", radical: "匚", words: "地区 · 区别", tip: "易错点：先写上横，再写内部撇、点，最后写竖折" },
+      { char: "出", trad: "出", pinyin: "chū", radical: "山", words: "出去 · 出现", tip: "易错点：竖折、短竖、中间长竖、下竖折、下短竖" },
+      { char: "里", trad: "裡", pinyin: "lǐ", radical: "里", words: "里面 · 公里", tip: "易错点：先写「日」，再写一竖贯穿，最后两横" },
+      { char: "果", trad: "果", pinyin: "guǒ", radical: "木", words: "水果 · 结果", tip: "易错点：先写上部「日」，再写下部「木」" },
+      { char: "北", trad: "北", pinyin: "běi", radical: "匕", words: "北方 · 北京", tip: "易错点：左部竖、横、提，右部先撇后竖弯钩" },
+      { char: "西", trad: "西", pinyin: "xī", radical: "西", words: "西方 · 西瓜", tip: "横、竖、横折、撇、竖弯、横封口" },
+      { char: "南", trad: "南", pinyin: "nán", radical: "十", words: "南方 · 指南", tip: "横、竖、竖、横折钩、点、撇、横、横、竖" },
+      { char: "成", trad: "成", pinyin: "chéng", radical: "戈", words: "成功 · 成长", tip: "横、撇、横折钩、斜钩、撇、点" },
+      // 交际与常用动词
+      { char: "你", trad: "你", pinyin: "nǐ", radical: "亻", words: "你好 · 你们", tip: "左单人旁（撇、竖），右「尔」撇、横钩、竖钩、点、点" },
+      { char: "我", trad: "我", pinyin: "wǒ", radical: "戈", words: "我们 · 自我", tip: "撇、横、竖钩、提、斜钩、撇、点，斜钩要舒展" },
+      { char: "他", trad: "他", pinyin: "tā", radical: "亻", words: "他们 · 其他", tip: "左单人旁，右「也」先横折钩，再竖，最后竖弯钩" },
+      { char: "们", trad: "們", pinyin: "men", radical: "亻", words: "人们 · 我们", tip: "左单人旁，右「门」点、竖、横折钩" },
+      { char: "说", trad: "說", pinyin: "shuō", radical: "讠", words: "说话 · 说明", tip: "言字旁（点、横折提），右边点、撇、口、撇、竖弯钩" },
+      { char: "话", trad: "話", pinyin: "huà", radical: "讠", words: "说话 · 电话", tip: "言字旁后写「舌」（撇、横、竖、口）" },
+      { char: "语", trad: "語", pinyin: "yǔ", radical: "讠", words: "语言 · 语文", tip: "言字旁后写「吾」（五、口）" },
+      { char: "请", trad: "請", pinyin: "qǐng", radical: "讠", words: "请坐 · 请问", tip: "言字旁后写「青」（横、横、竖、横、月）" },
+      { char: "谢", trad: "謝", pinyin: "xiè", radical: "讠", words: "谢谢 · 感谢", tip: "左中右结构：言字旁、中间「身」、右边「寸」" },
+      { char: "让", trad: "讓", pinyin: "ràng", radical: "讠", words: "礼让 · 让座", tip: "左言字旁，右「上」（竖、短横、长横）" },
+      { char: "认", trad: "認", pinyin: "rèn", radical: "讠", words: "认真 · 认识", tip: "左言字旁，右「人」（先撇后捺）" },
+      { char: "识", trad: "識", pinyin: "shí", radical: "讠", words: "认识 · 知识", tip: "左言字旁，右「只」（口、撇、点）" },
+      { char: "记", trad: "記", pinyin: "jì", radical: "讠", words: "记住 · 日记", tip: "左言字旁，右「己」（横折、横、竖弯钩）" },
+      { char: "读", trad: "讀", pinyin: "dú", radical: "讠", words: "读书 · 阅读", tip: "言字旁后写「卖」（十、横钩、点、点、横、撇、点）" },
+      { char: "写", trad: "寫", pinyin: "xiě", radical: "冖", words: "写字 · 书写", tip: "秃宝盖（点、横钩）后写「与」（横、竖折折钩、横）" },
+      { char: "听", trad: "聽", pinyin: "tīng", radical: "口", words: "听见 · 好听", tip: "左「口」右「斤」（撇、撇、横、竖）" },
+      { char: "看", trad: "看", pinyin: "kàn", radical: "目", words: "看见 · 看书", tip: "上部手字变形（撇、横、横、撇），下部「目」" },
+      { char: "走", trad: "走", pinyin: "zǒu", radical: "走", words: "走路 · 行走", tip: "上部「土」，下部竖、短横、撇、长捺" },
+      { char: "来", trad: "來", pinyin: "lái", radical: "木", words: "回来 · 未来", tip: "横、点、撇、长横、中竖、撇、捺" },
+      { char: "去", trad: "去", pinyin: "qù", radical: "厶", words: "出去 · 过去", tip: "上部「土」，下部撇折、点" },
+      { char: "进", trad: "進", pinyin: "jìn", radical: "辶", words: "前进 · 进入", tip: "走之底最后写：先写「井」，再写点、横折折撇、平捺" },
+      { char: "道", trad: "道", pinyin: "dào", radical: "辶", words: "知道 · 道路", tip: "先写右上「首」，最后写走之底（点、横折折撇、平捺）" },
+      { char: "过", trad: "過", pinyin: "guò", radical: "辶", words: "过去 · 经过", tip: "先写右上「寸」，最后写走之底（点、横折折撇、平捺）" },
+      { char: "还", trad: "還", pinyin: "hái", radical: "辶", words: "还有 · 归还", tip: "先写右上「不」，最后写走之底（点、横折折撇、平捺）" },
+      { char: "远", trad: "遠", pinyin: "yuǎn", radical: "辶", words: "远方 · 遥远", tip: "先写右上「元」，最后写走之底（点、横折折撇、平捺）" },
+      { char: "边", trad: "邊", pinyin: "biān", radical: "辶", words: "旁边 · 边疆", tip: "先写右上「力」，最后写走之底（点、横折折撇、平捺）" },
+      { char: "达", trad: "達", pinyin: "dá", radical: "辶", words: "到达 · 表达", tip: "先写右上「大」，最后写走之底（点、横折折撇、平捺）" },
+      // 包围结构与生活常见字
+      { char: "家", trad: "家", pinyin: "jiā", radical: "宀", words: "家庭 · 大家", tip: "宝盖头（点、点、横钩）后写「豕」" },
+      { char: "字", trad: "字", pinyin: "zì", radical: "子", words: "汉字 · 写字", tip: "上宝盖头，下「子」（横撇、弯钩、横）" },
+      { char: "园", trad: "園", pinyin: "yuán", radical: "囗", words: "花园 · 公园", tip: "先外框（竖、横折），再写内部「元」，最后底横封口" },
+      { char: "回", trad: "回", pinyin: "huí", radical: "囗", words: "回家 · 回答", tip: "大口套小口：外框三笔后写内「口」，最后下横封口" },
+      { char: "同", trad: "同", pinyin: "tóng", radical: "冂", words: "同学 · 共同", tip: "外框竖、横折钩后，写内部短横与「口」" },
+      { char: "问", trad: "問", pinyin: "wèn", radical: "门", words: "问题 · 学问", tip: "先写外框「门」，再写内部「口」" },
+      { char: "爱", trad: "愛", pinyin: "ài", radical: "爫", words: "爱心 · 可爱", tip: "爪字头、秃宝盖、下部「友」" },
+      { char: "亲", trad: "親", pinyin: "qīn", radical: "亠", words: "亲人 · 母亲", tip: "点、横、点、撇、横，下部「木」（竖钩、撇、点）" },
+      { char: "华", trad: "華", pinyin: "huá", radical: "十", words: "中华 · 华丽", tip: "单人旁、匕（撇、竖弯钩），下部「十」" },
+      { char: "阳", trad: "陽", pinyin: "yáng", radical: "阝", words: "阳光 · 太阳", tip: "左双耳旁（横撇弯钩、竖），右「日」" },
+      { char: "阴", trad: "陰", pinyin: "yīn", radical: "阝", words: "阴天 · 光阴", tip: "左双耳旁，右「月」" },
+      { char: "际", trad: "際", pinyin: "jì", radical: "阝", words: "国际 · 实际", tip: "左双耳旁，右「示」（两横、竖钩、点、点）" },
+      { char: "队", trad: "隊", pinyin: "duì", radical: "阝", words: "队伍 · 队长", tip: "左双耳旁，右「人」（撇、捺）" },
+      { char: "难", trad: "難", pinyin: "nán", radical: "隹", words: "困难 · 难忘", tip: "左「又」（横撇、长点），右「隹」" },
+      { char: "双", trad: "雙", pinyin: "shuāng", radical: "又", words: "双手 · 双方", tip: "左「又」捺变长点，右「又」捺画舒展" },
+      { char: "欢", trad: "歡", pinyin: "huān", radical: "欠", words: "欢乐 · 喜欢", tip: "左「又」（横撇、点），右「欠」（撇、横钩、撇、捺）" },
+      { char: "观", trad: "觀", pinyin: "guān", radical: "见", words: "观看 · 景观", tip: "左「又」（横撇、点），右「见」（竖、横折、撇、竖弯钩）" },
+      { char: "样", trad: "樣", pinyin: "yàng", radical: "木", words: "样子 · 同样", tip: "左木字旁，右「羊」（点、撇、三横、竖）" },
+      { char: "机", trad: "機", pinyin: "jī", radical: "木", words: "飞机 · 机会", tip: "左木字旁，右「几」（竖撇、横折弯钩）" },
+      { char: "条", trad: "條", pinyin: "tiáo", radical: "木", words: "条件 · 面条", tip: "上部折文（撇、横撇、捺），下部「木」" },
+      { char: "岁", trad: "歲", pinyin: "suì", radical: "山", words: "岁月 · 岁数", tip: "上部「山」，下部「夕」（撇、横撇、点）" },
+      { char: "师", trad: "師", pinyin: "shī", radical: "巾", words: "老师 · 教师", tip: "左部竖、撇，右部横、竖、横折钩、中长竖" },
+      { char: "带", trad: "帶", pinyin: "dài", radical: "巾", words: "带领 · 丝带", tip: "横、竖、竖、撇，秃宝盖，下部「巾」" },
+      { char: "帮", trad: "幫", pinyin: "bāng", radical: "巾", words: "帮助 · 帮忙", tip: "上部「邦」（丰、双耳旁），下部「巾」" },
+      { char: "广", trad: "廣", pinyin: "guǎng", radical: "广", words: "广场 · 广大", tip: "广字旁：点、横、长撇（共三笔）" },
+      { char: "应", trad: "應", pinyin: "yīng", radical: "广", words: "应该 · 答应", tip: "广字旁内写点、点、撇、长横" },
+      { char: "张", trad: "張", pinyin: "zhāng", radical: "弓", words: "紧张 · 张开", tip: "左弓字旁（横折、横、竖折折钩），右「长」" },
+      { char: "强", trad: "強", pinyin: "qiáng", radical: "弓", words: "强大 · 坚强", tip: "左弓字旁，右上「口」，右下「虫」" },
+      { char: "当", trad: "當", pinyin: "dāng", radical: "彐", words: "当然 · 应当", tip: "竖、点、撇，下部「彐」（横折、横、横）" },
+      { char: "总", trad: "總", pinyin: "zǒng", radical: "心", words: "总是 · 总结", tip: "点、撇、口，下部心字底" },
+      { char: "感", trad: "感", pinyin: "gǎn", radical: "心", words: "感谢 · 感动", tip: "上部「咸」，下部心字底（左点、卧钩、中点、右点）" },
+      { char: "愿", trad: "願", pinyin: "yuàn", radical: "心", words: "愿望 · 愿意", tip: "上部「原」（厂、白、小），下部心字底" },
+      { char: "战", trad: "戰", pinyin: "zhàn", radical: "戈", words: "战斗 · 挑战", tip: "左「占」（竖、横、口），右「戈」（横、斜钩、撇、点）" },
+      { char: "戏", trad: "戲", pinyin: "xì", radical: "戈", words: "游戏 · 京戏", tip: "左「又」（横撇、长点），右「戈」" },
+      { char: "报", trad: "報", pinyin: "bào", radical: "扌", words: "报纸 · 报告", tip: "左提手旁（横、竖钩、提），右「卩」与「又」" },
+      { char: "换", trad: "換", pinyin: "huàn", radical: "扌", words: "交换 · 更换", tip: "左提手旁，右「奂」（撇、横撇、冂、八、大）" },
+      { char: "数", trad: "數", pinyin: "shù", radical: "攵", words: "数学 · 数字", tip: "左「娄」（米、女），右反文旁（撇、横、撇、捺）" },
+      { char: "无", trad: "無", pinyin: "wú", radical: "一", words: "无论 · 无数", tip: "短横、长横、竖撇、竖弯钩（共四笔）" },
+      { char: "显", trad: "顯", pinyin: "xiǎn", radical: "日", words: "明显 · 显示", tip: "上部「日」，下部「业」（竖、竖、点、撇、横）" },
+      { char: "术", trad: "術", pinyin: "shù", radical: "木", words: "美术 · 技术", tip: "横、竖、撇、捺、右上点" },
+      { char: "标", trad: "標", pinyin: "biāo", radical: "木", words: "标准 · 目标", tip: "左木字旁，右「示」（两横、竖钩、点、点）" },
+      { char: "梦", trad: "夢", pinyin: "mèng", radical: "夕", words: "梦想 · 做梦", tip: "上部「林」，下部「夕」（撇、横撇、点）" },
+      { char: "检", trad: "檢", pinyin: "jiǎn", radical: "木", words: "检查 · 检验", tip: "左木字旁，右「佥」（人、一、两点、横）" },
+      { char: "画", trad: "畫", pinyin: "huà", radical: "田", words: "图画 · 画家", tip: "横、内部「田」、外部竖折、右短竖" },
+      { char: "礼", trad: "禮", pinyin: "lǐ", radical: "礻", words: "礼物 · 礼貌", tip: "左示字旁（点、横撇、竖、点），右竖弯钩" },
+      { char: "种", trad: "種", pinyin: "zhǒng", radical: "禾", words: "种子 · 种类", tip: "左禾木旁，右「中」" },
+      { char: "笔", trad: "筆", pinyin: "bǐ", radical: "竹", words: "毛笔 · 铅笔", tip: "上部竹字头，下部「毛」（撇、横、横、竖弯钩）" },
+      { char: "节", trad: "節", pinyin: "jié", radical: "艹", words: "节日 · 季节", tip: "上部草字头，下部「卩」（横折钩、竖）" },
+      { char: "药", trad: "藥", pinyin: "yào", radical: "艹", words: "中药 · 吃药", tip: "上部草字头，下部「约」（绞丝旁、勺）" },
+      { char: "蓝", trad: "藍", pinyin: "lán", radical: "艹", words: "蓝色 · 蓝天", tip: "草字头、中间「监」、底部「皿」" },
+      { char: "虫", trad: "蟲", pinyin: "chóng", radical: "虫", words: "昆虫 · 小虫", tip: "口、中长竖、提、点（共六笔）" },
+      { char: "装", trad: "裝", pinyin: "zhuāng", radical: "衣", words: "服装 · 装饰", tip: "上部「壮」，下部「衣」（点、横、撇、竖提、撇、捺）" },
+      { char: "贵", trad: "貴", pinyin: "guì", radical: "贝", words: "宝贵 · 珍贵", tip: "竖、横折、横、中长竖、横，下部「贝」" },
+      { char: "资", trad: "資", pinyin: "zī", radical: "贝", words: "资料 · 资源", tip: "上部「次」（两点水、欠），下部「贝」" },
+      { char: "赛", trad: "賽", pinyin: "sài", radical: "贝", words: "比赛 · 竞赛", tip: "宝盖头、三横两竖、撇捺，下部「贝」" },
+      { char: "转", trad: "轉", pinyin: "zhuǎn", radical: "车", words: "转身 · 转动", tip: "左车字旁（横、撇折、竖、提），右「专」" },
+      { char: "轻", trad: "輕", pinyin: "qīng", radical: "车", words: "轻松 · 年轻", tip: "左车字旁，右「圣」（横撇、点、土）" },
+      { char: "金", trad: "金", pinyin: "jīn", radical: "金", words: "黄金 · 金属", tip: "撇、捺、两横、竖、左点、右撇、下长横" },
+      { char: "钟", trad: "鐘", pinyin: "zhōng", radical: "钅", words: "时钟 · 分钟", tip: "左金字旁（撇、横、横、横、竖提），右「中」" },
+      { char: "铁", trad: "鐵", pinyin: "tiě", radical: "钅", words: "铁路 · 钢铁", tip: "左金字旁，右「失」（撇、横、横、撇、捺）" },
+      { char: "银", trad: "銀", pinyin: "yín", radical: "钅", words: "银河 · 银行", tip: "左金字旁，右「艮」（横折、横、横、竖提、撇、捺）" },
+      { char: "错", trad: "錯", pinyin: "cuò", radical: "钅", words: "不错 · 交错", tip: "左金字旁，右「昔」（两横两竖、长横、日）" },
+      { char: "闻", trad: "聞", pinyin: "wén", radical: "门", words: "新闻 · 闻名", tip: "先写外框「门」，再写内部「耳」" },
+      { char: "险", trad: "險", pinyin: "xiǎn", radical: "阝", words: "冒险 · 危险", tip: "左双耳旁，右「佥」" },
+      { char: "静", trad: "靜", pinyin: "jìng", radical: "青", words: "安静 · 平静", tip: "左「青」，右「争」（撇、横撇、横折、横、横、竖钩）" },
+      { char: "顺", trad: "順", pinyin: "shùn", radical: "页", words: "顺利 · 笔顺", tip: "左「川」（竖撇、短竖、长竖），右「页」" },
+      { char: "领", trad: "領", pinyin: "lǐng", radical: "页", words: "带领 · 本领", tip: "左「令」，右「页」（横、撇、竖、横折、撇、点）" },
+      { char: "题", trad: "題", pinyin: "tí", radical: "页", words: "题目 · 问题", tip: "左「是」捺变平捺托住右边「页」" },
+      { char: "颜", trad: "顏", pinyin: "yán", radical: "页", words: "颜色 · 容颜", tip: "左「彦」，右「页」" },
+      { char: "饭", trad: "飯", pinyin: "fàn", radical: "饣", words: "米饭 · 吃饭", tip: "左食字旁（撇、横钩、竖提），右「反」" },
+      { char: "饮", trad: "飲", pinyin: "yǐn", radical: "饣", words: "饮食 · 饮料", tip: "左食字旁，右「欠」（撇、横钩、撇、捺）" },
+      { char: "馆", trad: "館", pinyin: "guǎn", radical: "饣", words: "图书馆 · 饭馆", tip: "左食字旁，右「官」" },
+      { char: "鲜", trad: "鮮", pinyin: "xiān", radical: "鱼", words: "新鲜 · 鲜花", tip: "左鱼字旁，右「羊」" },
+      { char: "黄", trad: "黃", pinyin: "huáng", radical: "黄", words: "黄色 · 黄河", tip: "草字头变形、横、由字框、撇、点" },
+      { char: "黑", trad: "黑", pinyin: "hēi", radical: "黑", words: "黑色 · 黑板", tip: "竖、横折、点、撇、横、竖、横、下四点" },
+      { char: "齐", trad: "齊", pinyin: "qí", radical: "齐", words: "整齐 · 齐全", tip: "点、横、撇、捺、左竖撇、右竖" }
+    ];
+
+    // 快速建立字符查找表
+    const CHAR_DICT = {};
+    COMMON_3000_POOL.forEach(item => {
+      CHAR_DICT[item.char] = item;
+    });
+
+    function getCharInfo(ch) {
+      return CHAR_DICT[ch] || { char: ch, trad: ch, pinyin: "zì", radical: "部首", words: `${ch}字`, tip: "按标准笔顺书写" };
+    }
+
+    /**
+     * ============================================================================
+     * 2. 7 大精选常用字主题关卡（每关 5 个高频常用 3000 字）
+     * ============================================================================
+     */
+    const FIXED_LEVELS_DATA = [
+      {
+        id: 1,
+        badge: "第一关",
+        title: "基础高频字",
+        desc: "常用3000字最核心的高频独体字",
+        chars: ["人", "大", "天", "水", "火"].map(getCharInfo)
+      },
+      {
+        id: 2,
+        badge: "第二关",
+        title: "日常高频字",
+        desc: "日常生活中出现频率最高的精选汉字",
+        chars: ["中", "国", "学", "生", "好"].map(getCharInfo)
+      },
+      {
+        id: 3,
+        badge: "第三关",
+        title: "笔顺易错·入门",
+        desc: "攻克日常极易写反笔顺的高频常用字",
+        chars: ["九", "力", "方", "万", "义"].map(getCharInfo)
+      },
+      {
+        id: 4,
+        badge: "第四关",
+        title: "笔顺易错·进阶",
+        desc: "细节决定正统笔顺，挑战经典易错常用字",
+        chars: ["必", "母", "长", "片", "区"].map(getCharInfo)
+      },
+      {
+        id: 5,
+        badge: "第五关",
+        title: "左右结构高频",
+        desc: "遵循从左到右规律的高频交际常用字",
+        chars: ["你", "他", "们", "说", "话"].map(getCharInfo)
+      },
+      {
+        id: 6,
+        badge: "第六关",
+        title: "上下与包围高频",
+        desc: "掌握先上后下、先外后内再封口法则",
+        chars: ["家", "字", "园", "回", "同"].map(getCharInfo)
+      },
+      {
+        id: 7,
+        badge: "第七关",
+        title: "常用进阶挑战",
+        desc: "精选笔法灵动、结构优美的高频常用字",
+        chars: ["龙", "飞", "成", "感", "谢"].map(getCharInfo)
+      }
+    ];
+
+    // 当前生效的关卡数据（支持固定关卡与随机 5 字关卡）
+    let activeLevel = FIXED_LEVELS_DATA[0];
+
+    /**
+     * ============================================================================
+     * 3. Web Audio API 合成中国风音效（无需外部音频文件）
+     * ============================================================================
+     */
+    class SoundEngine {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      // 写对一笔：清脆木鱼 / 古筝泛音（五声音阶随机或随笔画递增）
+      playStrokeCorrect(strokeNum = 0) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        // 中国五声音阶频率 (C5, D5, E5, G5, A5, C6)
+        const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+        const freq = pentatonic[strokeNum % pentatonic.length];
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.01, now + 0.18);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.18, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+
+      // 写错一笔：低沉温和的木鼓提示音
+      playStrokeWrong() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(125, now + 0.22);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.2, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.26);
+      }
+
+      // 完成单个汉字：双音古筝和弦
+      playWordComplete() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const notes = [523.25, 659.25, 783.99]; // C5 - E5 - G5
+        notes.forEach((freq, idx) => {
+          const now = this.ctx.currentTime + idx * 0.07;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.16, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + 0.46);
+        });
+      }
+
+      // 关卡全部通关：喜庆五声音阶上行琶音
+      playLevelVictory() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const notes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+        notes.forEach((freq, idx) => {
+          const now = this.ctx.currentTime + idx * 0.09;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + 0.56);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /**
+     * ============================================================================
+     * 3. 游戏核心状态管理
+     * ============================================================================
+     */
+    const state = {
+      mode: 'fixed', // 'fixed' | 'random'
+      currentLevelIdx: 0,
+      randomRoundCount: 0,
+      currentWordIdx: 0,
+      unlockedLevelIdx: 0, // 已解锁最高关卡索引
+      completedLevels: new Set(),
+      writer: null,
+      totalStrokes: 0,
+      completedStrokes: 0,
+      isTransitioning: false
+    };
+
+    // 读取本地存档进度
+    function loadProgress() {
+      try {
+        const saved = localStorage.getItem('moyun_bishun_save_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (typeof parsed.unlockedLevelIdx === 'number') {
+            state.unlockedLevelIdx = Math.min(parsed.unlockedLevelIdx, FIXED_LEVELS_DATA.length - 1);
+          }
+          if (Array.isArray(parsed.completedLevels)) {
+            state.completedLevels = new Set(parsed.completedLevels);
+          }
+        }
+      } catch (e) {
+        console.warn('读取存档失败:', e);
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem('moyun_bishun_save_v1', JSON.stringify({
+          unlockedLevelIdx: state.unlockedLevelIdx,
+          completedLevels: Array.from(state.completedLevels)
+        }));
+      } catch (e) {
+        console.warn('保存存档失败:', e);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 4. DOM 元素引用
+     * ============================================================================
+     */
+    const els = {
+      levelBadge: document.getElementById('level-badge'),
+      levelTitle: document.getElementById('level-title'),
+      wordProgressDots: document.getElementById('word-progress-dots'),
+      wordIndexText: document.getElementById('word-index-text'),
+      charPinyin: document.getElementById('char-pinyin'),
+      charPreview: document.getElementById('char-preview'),
+      tradBox: document.getElementById('trad-box'),
+      tradLabel: document.getElementById('trad-label'),
+      charTrad: document.getElementById('char-trad'),
+      charRadical: document.getElementById('char-radical'),
+      charWords: document.getElementById('char-words'),
+      charTip: document.getElementById('char-tip'),
+      strokeCurrent: document.getElementById('stroke-current'),
+      strokeTotal: document.getElementById('stroke-total'),
+      feedbackBanner: document.getElementById('feedback-banner'),
+      mizigeContainer: document.getElementById('mizige-container'),
+      characterTarget: document.getElementById('character-target'),
+      canvasLoader: document.getElementById('canvas-loader'),
+      loaderText: document.getElementById('loader-text'),
+      charCompleteStamp: document.getElementById('char-complete-stamp'),
+      // 按钮
+      btnHintStroke: document.getElementById('btn-hint-stroke'),
+      btnAnimateChar: document.getElementById('btn-animate-char'),
+      btnResetChar: document.getElementById('btn-reset-char'),
+      btnSound: document.getElementById('btn-sound'),
+      iconSoundOn: document.getElementById('icon-sound-on'),
+      iconSoundOff: document.getElementById('icon-sound-off'),
+      btnOpenLevels: document.getElementById('btn-open-levels'),
+      btnCloseLevels: document.getElementById('btn-close-levels'),
+      btnRandom5: document.getElementById('btn-random-5'),
+      btnModalRandom: document.getElementById('btn-modal-random'),
+      modalLevels: document.getElementById('modal-levels'),
+      levelsList: document.getElementById('levels-list'),
+      // 通关弹窗
+      modalVictory: document.getElementById('modal-victory'),
+      victoryLevelName: document.getElementById('victory-level-name'),
+      victoryChars: document.getElementById('victory-chars'),
+      btnReplayLevel: document.getElementById('btn-replay-level'),
+      btnNextLevel: document.getElementById('btn-next-level')
+    };
+
+    /**
+     * ============================================================================
+     * 5. 反馈提示控制
+     * ============================================================================
+     */
+    function setFeedback(message, type = 'neutral') {
+      els.feedbackBanner.textContent = message;
+      els.feedbackBanner.className = 'w-full py-1.5 px-3 rounded-xl text-center text-xs sm:text-sm font-medium border transition-all duration-200 ';
+      if (type === 'error') {
+        els.feedbackBanner.className += 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3]';
+      } else if (type === 'success') {
+        els.feedbackBanner.className += 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]';
+      } else if (type === 'hint') {
+        els.feedbackBanner.className += 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]';
+      } else {
+        els.feedbackBanner.className += 'bg-[#F3EDE0] text-[#5C5346] border-[#E5DAC3]';
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 6. 渲染关卡进度与顶部状态（附带繁体字显示）
+     * ============================================================================
+     */
+    function renderProgressHeader() {
+      const level = activeLevel;
+      els.levelBadge.textContent = level.badge;
+      els.levelTitle.textContent = level.title;
+      els.wordIndexText.textContent = `第 ${state.currentWordIdx + 1} / ${level.chars.length} 字`;
+
+      // 渲染 5 个汉字印章圆点（简繁不同时右上角附带小繁体标）
+      els.wordProgressDots.innerHTML = '';
+      level.chars.forEach((item, idx) => {
+        const dot = document.createElement('div');
+        const isDone = idx < state.currentWordIdx;
+        const isCurrent = idx === state.currentWordIdx;
+        const hasDiffTrad = item.trad && item.trad !== item.char;
+
+        let baseClass = 'relative w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-xs sm:text-sm font-bold transition-all duration-300 ';
+        if (isDone) {
+          // 已完成：朱砂红印章
+          baseClass += 'bg-[#C83E37] text-white shadow-xs scale-100';
+        } else if (isCurrent) {
+          // 当前字：朱砂红高亮边框
+          baseClass += 'bg-[#FFFDF9] text-[#C83E37] border-2 border-[#C83E37] scale-105 shadow-xs';
+        } else {
+          // 未开始：宣纸淡灰
+          baseClass += 'bg-[#EFECE4] text-[#9C9386] border border-[#DFD7C8]';
+        }
+
+        dot.className = baseClass;
+        dot.title = hasDiffTrad ? `${item.char}（繁体：${item.trad}）` : `${item.char}（简繁同体）`;
+        dot.innerHTML = hasDiffTrad
+          ? `<span>${item.char}</span><span class="absolute -top-1.5 -right-1.5 text-[9px] leading-none px-1 py-0.5 rounded bg-[#FAF2E6] text-[#8C5B2B] border border-[#E2D2B8] font-normal">${item.trad}</span>`
+          : `<span>${item.char}</span>`;
+        els.wordProgressDots.appendChild(dot);
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 7. 初始化并加载当前汉字（集成 HanziWriter Quiz 模式）
+     * ============================================================================
+     */
+    function loadCurrentCharacter() {
+      state.isTransitioning = false;
+      state.completedStrokes = 0;
+
+      const level = activeLevel;
+      const charData = level.chars[state.currentWordIdx];
+      const tradChar = charData.trad || charData.char;
+      const isDiffTrad = tradChar !== charData.char;
+
+      // 更新汉字信息卡片与对应繁体字展示
+      els.charPinyin.textContent = charData.pinyin;
+      els.charPreview.textContent = charData.char;
+      els.charTrad.textContent = tradChar;
+
+      if (isDiffTrad) {
+        els.tradBox.className = 'flex flex-col items-center justify-center bg-[#FDF3F2] border border-[#E5B8B4] rounded-xl px-2.5 py-1 shrink-0';
+        els.tradLabel.textContent = '对应繁体';
+        els.tradLabel.className = 'text-[10px] sm:text-[11px] font-semibold text-[#C83E37] leading-tight';
+        els.charTrad.className = 'text-lg sm:text-xl font-bold text-[#C83E37] leading-tight';
+      } else {
+        els.tradBox.className = 'flex flex-col items-center justify-center bg-[#F6F3EC] border border-[#E4DDD0] rounded-xl px-2.5 py-1 shrink-0';
+        els.tradLabel.textContent = '繁体同形';
+        els.tradLabel.className = 'text-[10px] sm:text-[11px] font-medium text-[#8A8277] leading-tight';
+        els.charTrad.className = 'text-lg sm:text-xl font-bold text-[#6B655E] leading-tight';
+      }
+
+      els.charRadical.textContent = `部首：${charData.radical || '常用'}`;
+      els.charWords.textContent = `组词：${charData.words}`;
+      els.charTip.textContent = `要点：${charData.tip}`;
+      els.strokeCurrent.textContent = '0';
+      els.strokeTotal.textContent = '-';
+      els.charCompleteStamp.classList.add('hidden');
+      els.charCompleteStamp.classList.remove('stamp-animate');
+
+      renderProgressHeader();
+      setFeedback(
+        isDiffTrad
+          ? `请按笔顺书写「${charData.char}」字（繁体作「${tradChar}」）`
+          : `请按笔顺书写「${charData.char}」字`,
+        'neutral'
+      );
+
+      // 显示加载状态
+      els.canvasLoader.classList.remove('hidden');
+      els.loaderText.textContent = `正在加载「${charData.char}」字帖数据...`;
+
+      // 检查 HanziWriter 是否已加载
+      if (typeof HanziWriter === 'undefined') {
+        els.loaderText.textContent = '汉字笔画引擎加载缓慢，请检查网络或刷新重试';
+        return;
+      }
+
+      // 清空旧画布
+      els.characterTarget.innerHTML = '';
+
+      // 获取当前米字格容器实际尺寸，确保响应式完美适配
+      const rect = els.mizigeContainer.getBoundingClientRect();
+      const canvasSize = Math.floor(rect.width) || 280;
+
+      try {
+        state.writer = HanziWriter.create('character-target', charData.char, {
+          width: canvasSize,
+          height: canvasSize,
+          padding: Math.round(canvasSize * 0.08),
+          showOutline: true,           // 显示淡色描红轮廓
+          outlineColor: '#DDD5C7',     // 宣纸淡墨描红底色
+          strokeColor: '#1E1C1A',      // 写对后填充浓墨黑
+          radicalColor: '#1E1C1A',
+          highlightColor: '#C83E37',   // 提示笔画时使用朱砂红高亮
+          drawingColor: '#2B2825',     // 手指/鼠标书写时的墨迹色
+          drawingWidth: Math.max(16, Math.round(canvasSize * 0.075)), // 适中毛笔粗细
+          strokeAnimationSpeed: 1.1,
+          delayBetweenStrokes: 220,
+          highlightOnComplete: true,
+          showHintAfterMisses: 2,      // 连续写错 2 次自动高亮提示下一笔
+          leniency: 1.18,              // 适度容错，兼顾手机触屏与笔顺严谨性
+          onLoadCharDataSuccess: function(data) {
+            els.canvasLoader.classList.add('hidden');
+            state.totalStrokes = data.strokes.length;
+            els.strokeTotal.textContent = state.totalStrokes;
+            startQuizMode();
+          },
+          onLoadCharDataError: function(err) {
+            console.error('字帖加载失败:', err);
+            els.loaderText.textContent = `字帖数据加载失败，请点击「清空重来」重试`;
+          }
+        });
+      } catch (error) {
+        console.error('HanziWriter 初始化异常:', error);
+        els.loaderText.textContent = '手写画板初始化失败，请刷新页面';
+      }
+    }
+
+    /**
+     * 启动 HanziWriter 测验模式并绑定回调
+     */
+    function startQuizMode() {
+      if (!state.writer) return;
+
+      state.writer.quiz({
+        onMistake: function(strokeData) {
+          if (state.isTransitioning) return;
+
+          // 播放温和木鼓提示音（不计入失误次数）
+          sound.playStrokeWrong();
+
+          // 米字格轻柔抖动与红色高亮边框
+          els.mizigeContainer.classList.remove('shake-error');
+          void els.mizigeContainer.offsetWidth; // 触发重排以重新播放动画
+          els.mizigeContainer.classList.add('shake-error');
+          setTimeout(() => {
+            els.mizigeContainer.classList.remove('shake-error');
+          }, 400);
+
+          const remaining = strokeData.strokesRemaining;
+          const currentStrokeIndex = state.totalStrokes - remaining + 1;
+          setFeedback(`第 ${currentStrokeIndex} 笔顺序或方向有误，请再试一次`, 'error');
+        },
+
+        onCorrectStroke: function(strokeData) {
+          if (state.isTransitioning) return;
+
+          state.completedStrokes = state.totalStrokes - strokeData.strokesRemaining;
+          els.strokeCurrent.textContent = state.completedStrokes;
+
+          // 播放清脆五声音阶音效
+          sound.playStrokeCorrect(state.completedStrokes - 1);
+
+          if (strokeData.strokesRemaining > 0) {
+            setFeedback(`写得好！请继续写第 ${state.completedStrokes + 1} 笔`, 'neutral');
+          }
+        },
+
+        onComplete: function(summaryData) {
+          if (state.isTransitioning) return;
+          state.isTransitioning = true;
+
+          els.strokeCurrent.textContent = state.totalStrokes;
+          sound.playWordComplete();
+
+          // 显示朱砂印章动效
+          els.charCompleteStamp.classList.remove('hidden');
+          els.charCompleteStamp.classList.add('stamp-animate');
+
+          const level = activeLevel;
+          const currentItem = level.chars[state.currentWordIdx];
+          setFeedback(`「${currentItem.char}」字书写完成！笔顺精准！`, 'success');
+
+          // 延迟 950ms 自动进入下一个字或触发通关结算
+          setTimeout(() => {
+            if (state.currentWordIdx < level.chars.length - 1) {
+              state.currentWordIdx++;
+              loadCurrentCharacter();
+            } else {
+              handleLevelVictory();
+            }
+          }, 950);
+        }
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 8. 关卡切换、随机抽字与通关结算逻辑
+     * ============================================================================
+     */
+    function startLevel(levelIdx) {
+      state.mode = 'fixed';
+      state.currentLevelIdx = levelIdx;
+      activeLevel = FIXED_LEVELS_DATA[levelIdx];
+      state.currentWordIdx = 0;
+
+      els.modalLevels.classList.add('hidden');
+      els.modalVictory.classList.add('hidden');
+
+      loadCurrentCharacter();
+    }
+
+    // 从现代汉语常用 3000 字池中随机抽取 5 个不重复汉字生成关卡
+    function startRandomCommonLevel() {
+      state.mode = 'random';
+      state.randomRoundCount++;
+
+      // Fisher-Yates 洗牌算法抽取 5 个不重复常用字
+      const poolCopy = [...COMMON_3000_POOL];
+      for (let i = poolCopy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [poolCopy[i], poolCopy[j]] = [poolCopy[j], poolCopy[i]];
+      }
+      const picked5 = poolCopy.slice(0, 5);
+
+      activeLevel = {
+        id: `random-${state.randomRoundCount}`,
+        badge: `随机第${state.randomRoundCount}组`,
+        title: "常用3000字随机",
+        desc: "从现代汉语常用3000字库随机抽取的5个常用字",
+        chars: picked5
+      };
+
+      state.currentWordIdx = 0;
+
+      els.modalLevels.classList.add('hidden');
+      els.modalVictory.classList.add('hidden');
+
+      loadCurrentCharacter();
+    }
+
+    function handleLevelVictory() {
+      sound.playLevelVictory();
+
+      const level = activeLevel;
+      if (state.mode === 'fixed') {
+        state.completedLevels.add(level.id);
+        // 解锁下一关
+        if (state.currentLevelIdx + 1 > state.unlockedLevelIdx && state.currentLevelIdx + 1 < FIXED_LEVELS_DATA.length) {
+          state.unlockedLevelIdx = state.currentLevelIdx + 1;
+        }
+        saveProgress();
+      }
+
+      els.victoryLevelName.textContent = `${level.badge} · ${level.title}`;
+
+      // 渲染本关 5 字简繁对照复习卡片
+      els.victoryChars.innerHTML = '';
+      level.chars.forEach(item => {
+        const trad = item.trad || item.char;
+        const isDiff = trad !== item.char;
+        const box = document.createElement('div');
+        box.className = 'rounded-xl bg-[#FFFDF9] border border-[#D8CBB3] py-2 px-1 flex flex-col items-center justify-center shadow-2xs';
+        box.innerHTML = `
+          <span class="text-[10px] text-[#8A8277] leading-none mb-1">${item.pinyin}</span>
+          <span class="text-lg sm:text-xl font-bold text-[#1E1C1A] leading-tight">${item.char}</span>
+          <span class="mt-1 text-[10px] px-1.5 py-0.5 rounded ${
+            isDiff ? 'bg-[#FDF3F2] text-[#C83E37] font-semibold' : 'bg-[#F3EFE6] text-[#7A7267]'
+          } leading-none">繁:${trad}</span>
+        `;
+        els.victoryChars.appendChild(box);
+      });
+
+      // 控制「下一关」按钮文案
+      if (state.mode === 'random') {
+        els.btnNextLevel.textContent = '再来5个常用字';
+      } else if (state.currentLevelIdx >= FIXED_LEVELS_DATA.length - 1) {
+        els.btnNextLevel.textContent = '重温第一关';
+      } else {
+        els.btnNextLevel.textContent = '挑战下一关';
+      }
+
+      els.modalVictory.classList.remove('hidden');
+    }
+
+    /**
+     * 渲染关卡选择列表（同时展示简繁对照提示）
+     */
+    function renderLevelsModal() {
+      els.levelsList.innerHTML = '';
+      FIXED_LEVELS_DATA.forEach((lvl, idx) => {
+        const isCurrent = state.mode === 'fixed' && idx === state.currentLevelIdx;
+        const isCompleted = state.completedLevels.has(lvl.id);
+
+        const card = document.createElement('button');
+        card.className = `w-full text-left p-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
+          isCurrent
+            ? 'bg-[#FDF4F3] border-[#C83E37] shadow-xs'
+            : 'bg-[#FFFDF9] border-[#E4DAC7] hover:border-[#C59B48]'
+        }`;
+
+        const charsPreview = lvl.chars.map(c => (c.trad && c.trad !== c.char) ? `${c.char}(${c.trad})` : c.char).join(' · ');
+
+        card.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold px-2 py-0.5 rounded-md ${
+                isCurrent ? 'bg-[#C83E37] text-white' : 'bg-[#F0E9DA] text-[#6B5D47]'
+              }">${lvl.badge}</span>
+              <span class="font-bold text-sm text-[#1E1C1A] truncate">${lvl.title}</span>
+              ${isCompleted ? '<span class="text-[11px] text-[#2E6F5E] font-semibold">✓ 已通关</span>' : ''}
+            </div>
+            <p class="text-xs text-[#7A7267] mt-1 truncate">${lvl.desc}</p>
+            <div class="mt-1.5 text-xs font-semibold text-[#4A433B] tracking-wide">${charsPreview}</div>
+          </div>
+          <div class="shrink-0 text-[#C83E37]">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          sound.init();
+          startLevel(idx);
+        });
+
+        els.levelsList.appendChild(card);
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 9. 按钮交互事件绑定
+     * ============================================================================
+     */
+    // 单笔提示（高亮当前应该写的笔画）
+    els.btnHintStroke.addEventListener('click', () => {
+      if (!state.writer || state.isTransitioning) return;
+      sound.init();
+      state.writer.highlightStroke(state.completedStrokes);
+      setFeedback(`已用朱砂红标出第 ${state.completedStrokes + 1} 笔的正确位置与方向`, 'hint');
+    });
+
+    // 完整笔顺演示（播放完动画后自动恢复当前测验进度）
+    els.btnAnimateChar.addEventListener('click', () => {
+      if (!state.writer || state.isTransitioning) return;
+      sound.init();
+      setFeedback('正在演示标准笔顺动画，请仔细观察...', 'hint');
+
+      // 暂时取消测验并播放完整演示，演示结束后重新进入当前字测验
+      state.writer.cancelQuiz();
+      state.completedStrokes = 0;
+      els.strokeCurrent.textContent = '0';
+
+      state.writer.animateCharacter({
+        onComplete: function() {
+          setFeedback('演示结束！请按刚才的顺序自己写一遍吧', 'neutral');
+          startQuizMode();
+        }
+      });
+    });
+
+    // 重置当前字
+    els.btnResetChar.addEventListener('click', () => {
+      if (state.isTransitioning) return;
+      sound.init();
+      loadCurrentCharacter();
+    });
+
+    // 音效开关切换
+    els.btnSound.addEventListener('click', () => {
+      sound.enabled = !sound.enabled;
+      if (sound.enabled) {
+        sound.init();
+        sound.playStrokeCorrect(2);
+        els.iconSoundOn.classList.remove('hidden');
+        els.iconSoundOff.classList.add('hidden');
+      } else {
+        els.iconSoundOn.classList.add('hidden');
+        els.iconSoundOff.classList.remove('hidden');
+      }
+    });
+
+    // 打开/关闭关卡选择弹窗
+    els.btnOpenLevels.addEventListener('click', () => {
+      sound.init();
+      renderLevelsModal();
+      els.modalLevels.classList.remove('hidden');
+    });
+
+    els.btnCloseLevels.addEventListener('click', () => {
+      els.modalLevels.classList.add('hidden');
+    });
+
+    els.modalLevels.addEventListener('click', (e) => {
+      if (e.target === els.modalLevels) {
+        els.modalLevels.classList.add('hidden');
+      }
+    });
+
+    // 通关界面：再练一遍本关
+    els.btnReplayLevel.addEventListener('click', () => {
+      sound.init();
+      if (state.mode === 'random') {
+        state.currentWordIdx = 0;
+        els.modalVictory.classList.add('hidden');
+        loadCurrentCharacter();
+      } else {
+        startLevel(state.currentLevelIdx);
+      }
+    });
+
+    // 通关界面：下一关 / 再来5个常用字
+    els.btnNextLevel.addEventListener('click', () => {
+      sound.init();
+      if (state.mode === 'random') {
+        startRandomCommonLevel();
+      } else {
+        const nextIdx = (state.currentLevelIdx + 1) % FIXED_LEVELS_DATA.length;
+        startLevel(nextIdx);
+      }
+    });
+
+    // 顶部与弹窗快捷随机抽取 5 个常用字
+    els.btnRandom5.addEventListener('click', () => {
+      sound.init();
+      startRandomCommonLevel();
+    });
+
+    els.btnModalRandom.addEventListener('click', () => {
+      sound.init();
+      startRandomCommonLevel();
+    });
+
+    // 窗口尺寸变化时自动适配重绘米字格画布
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (!state.isTransitioning) {
+          loadCurrentCharacter();
+        }
+      }, 250);
+    });
+
+    // 页面加载完成后启动第一关
+    window.addEventListener('load', () => {
+      loadProgress();
+      startLevel(0);
+    });
+  </script>
+</body>
+</html>
