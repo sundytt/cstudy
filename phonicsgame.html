@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>快乐自然拼读乐园（84个发音全覆盖版）</title>
+  <style>
+    :root {
+      --bg: #FFF9E6;
+      --primary: #FF6B6B;
+      --secondary: #4ECDC4;
+      --accent: #FFD166;
+      --purple: #9B5DE5;
+      --orange: #FF6D1A;
+      --text: #2D3436;
+      --card-bg: #FFFFFF;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Comic Sans MS", "Chalkboard SE", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(#ffe49e 2px, transparent 2px);
+      background-size: 28px 28px;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: 1.9rem;
+      margin: 6px 0;
+      color: var(--primary);
+      text-shadow: 2px 2px 0 #fff;
+    }
+
+    .stars-badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #5d4037;
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-size: 1.15rem;
+      font-weight: bold;
+      box-shadow: 0 4px 0 #e0a800;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .tab-btn {
+      border: none;
+      padding: 11px 22px;
+      border-radius: 20px;
+      font-size: 1.08rem;
+      font-weight: bold;
+      cursor: pointer;
+      color: white;
+      transition: transform 0.1s;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.15);
+    }
+
+    .tab-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.15); }
+    .tab-btn.all   { background: #FF6B6B; }
+    .tab-btn.blend { background: #4ECDC4; }
+    .tab-btn.quiz  { background: #9B5DE5; }
+
+    .tab-btn.active {
+      outline: 4px solid #fff;
+      transform: scale(1.05);
+    }
+
+    .panel {
+      display: none;
+      width: 100%;
+      max-width: 1040px;
+      background: var(--card-bg);
+      border-radius: 30px;
+      padding: 22px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+
+    .panel.active {
+      display: block;
+      animation: popIn 0.25s ease;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .spotlight-card {
+      background: #F0FBFA;
+      border: 4px dashed var(--secondary);
+      border-radius: 24px;
+      padding: 18px 24px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .spot-emoji {
+      font-size: 4.5rem;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .spot-emoji:hover { transform: scale(1.15) rotate(6deg); }
+
+    .spot-text { text-align: left; }
+    .spot-cat-tag {
+      display: inline-block;
+      font-size: 0.85rem;
+      background: #FFF;
+      border: 1.5px solid #DFE6E9;
+      border-radius: 999px;
+      padding: 2px 10px;
+      color: #636e72;
+      margin-bottom: 4px;
+    }
+    .spot-letter { font-size: 2.9rem; font-weight: bold; color: var(--primary); line-height: 1.05; }
+    .spot-word { font-size: 1.7rem; color: var(--text); margin: 4px 0; }
+    .spot-sound { font-size: 1.02rem; color: #636e72; }
+
+    .pill-bar {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .pill-btn {
+      background: #FFFFFF;
+      border: 2px solid #CFD8DC;
+      color: #546E7A;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+    }
+
+    .pill-btn span { opacity: 0.7; font-weight: normal; margin-left: 3px; }
+    .pill-btn:hover { border-color: var(--orange); color: var(--orange); }
+    .pill-btn.active {
+      background: var(--orange);
+      border-color: var(--orange);
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px rgba(255, 109, 26, 0.3);
+    }
+    .pill-btn.active span { opacity: 0.9; }
+
+    .phonics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      gap: 11px;
+    }
+
+    .p-tile {
+      border-radius: 16px;
+      padding: 12px 6px 10px;
+      cursor: pointer;
+      transition: transform 0.1s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      border: 2.5px solid transparent;
+    }
+
+    .p-tile:hover { transform: scale(1.06); }
+    .p-tile:active { transform: translateY(3px); }
+
+    .p-code { font-size: 1.5rem; font-weight: bold; line-height: 1.1; }
+    .p-sub  { font-size: 0.82rem; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96%; }
+
+    .cat-letter   { background: #FFF8E1; border-color: #FFD166; color: #5D4037; box-shadow: 0 4px 0 #e6b84d; }
+    .cat-short    { background: #FFE5E5; border-color: #FF6B6B; color: #C0392B; box-shadow: 0 4px 0 #e05656; }
+    .cat-long     { background: #F3E8FF; border-color: #9B5DE5; color: #6C2BD9; box-shadow: 0 4px 0 #7b46b8; }
+    .cat-digraph  { background: #E8F8F5; border-color: #4ECDC4; color: #00796B; box-shadow: 0 4px 0 #3aa8a0; }
+    .cat-vteam    { background: #FFF0E0; border-color: #FF9F1C; color: #C25E00; box-shadow: 0 4px 0 #d98210; }
+    .cat-rctrl    { background: #E3F2FD; border-color: #42A5F5; color: #1565C0; box-shadow: 0 4px 0 #2e86de; }
+    .cat-blend    { background: #FCE4EC; border-color: #F06292; color: #AD1457; box-shadow: 0 4px 0 #d84b7d; }
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .filter-btn {
+      border: 2px solid #DFE6E9;
+      background: #F8F9FA;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+      color: #555;
+    }
+
+    .filter-btn.active {
+      background: var(--secondary);
+      border-color: var(--secondary);
+      color: white;
+    }
+
+    .blend-stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin: 18px 0;
+      flex-wrap: wrap;
+    }
+
+    .blend-block {
+      min-width: 82px;
+      height: 100px;
+      padding: 0 16px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.1rem;
+      font-weight: bold;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.18);
+      transition: transform 0.15s;
+    }
+
+    .blend-block.c1 { background: #4ECDC4; }
+    .blend-block.v  { background: #FF6B6B; }
+    .blend-block.c2 { background: #45B7D1; }
+    .blend-block.c3 { background: #9B5DE5; }
+
+    .blend-block.bounce { transform: scale(1.18) translateY(-8px); }
+    .blend-emoji { font-size: 5rem; margin: 4px 0; }
+
+    .action-btn {
+      background: var(--accent);
+      border: none;
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-size: 1.08rem;
+      font-weight: bold;
+      color: #4a3500;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #d9a400;
+      margin: 6px;
+    }
+    .action-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #d9a400; }
+    .action-btn.green { background: #2ECC71; color: white; box-shadow: 0 5px 0 #219653; }
+    .action-btn.blue  { background: #45B7D1; color: white; box-shadow: 0 5px 0 #2d8ca3; }
+
+    .word-counter {
+      font-size: 0.95rem;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      max-width: 560px;
+      margin: 18px auto;
+    }
+
+    .quiz-card {
+      background: #F8F9FA;
+      border: 4px solid #DFE6E9;
+      border-radius: 22px;
+      padding: 18px;
+      font-size: 1.8rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.2s;
+    }
+
+    .quiz-card:hover { border-color: var(--purple); transform: scale(1.04); }
+    .quiz-card.correct { background: #D4EDDA; border-color: #2ECC71; color: #155724; }
+    .quiz-card.wrong { background: #F8D7DA; border-color: #FF6B6B; color: #721C24; }
+
+    .feedback {
+      font-size: 1.4rem;
+      font-weight: bold;
+      min-height: 36px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🌈 快乐自然拼读乐园</h1>
+    <div class="stars-badge">⭐ 星星奖励：<span id="starCount">0</span></div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn all active" id="tabPhonics" onclick="switchTab('phonics', this)">📚 84个发音库</button>
+    <button class="tab-btn blend" id="tabBlend" onclick="switchTab('blend', this)">🧩 拼读实验室</button>
+    <button class="tab-btn quiz" id="tabQuiz" onclick="switchTab('quiz', this)">🎮 听音小游戏</button>
+  </div>
+
+  <!-- 1. 全部84个发音库 -->
+  <section id="phonics" class="panel active">
+    <div class="spotlight-card">
+      <div class="spot-emoji" id="spotEmoji" onclick="speakCurrent()">🍎</div>
+      <div class="spot-text">
+        <div class="spot-cat-tag" id="spotCat">字母发音</div>
+        <div class="spot-letter" id="spotCode">A a</div>
+        <div class="spot-word" id="spotWord">apple (苹果)</div>
+        <div class="spot-sound" id="spotTip">发音提示：/æ/ 张大嘴短促发“啊”</div>
+      </div>
+      <div>
+        <button class="action-btn green" onclick="speakCurrent()">🔊 再听一遍</button>
+        <button class="action-btn blue" onclick="jumpToBlend()">🧩 去拼读这个词</button>
+      </div>
+    </div>
+
+    <div class="pill-bar" id="pillBar"></div>
+    <div class="phonics-grid" id="phonicsGrid"></div>
+  </section>
+
+  <!-- 2. 拼读实验室 -->
+  <section id="blend" class="panel">
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="filterWords('all', this)">🌟 全部单词</button>
+      <button class="filter-btn" onclick="filterWords('animal', this)">🐾 动物</button>
+      <button class="filter-btn" onclick="filterWords('food', this)">🍎 水果食物</button>
+      <button class="filter-btn" onclick="filterWords('daily', this)">🎒 日常用品</button>
+    </div>
+
+    <div class="blend-emoji" id="blendEmoji">🍎</div>
+    <p style="font-size: 1.05rem; color: #636e72; margin: 0;">先点单个积木听音，再点“一键连读”拼出完整单词！</p>
+    <div class="blend-stage" id="blendStage"></div>
+    <div>
+      <button class="action-btn" onclick="prevWord()">⬅️ 上一个</button>
+      <button class="action-btn green" onclick="playBlending()">✨ 一键连读拼词</button>
+      <button class="action-btn" onclick="nextWord()">➡️ 下一个</button>
+    </div>
+    <div class="feedback" id="blendMeaning">苹果 (apple)</div>
+    <div class="word-counter" id="wordCounter">1 / 84</div>
+  </section>
+
+  <!-- 3. 听音小游戏 -->
+  <section id="quiz" class="panel">
+    <div style="font-size:1.3rem; margin-bottom:10px;">👂 仔细听语音，找到正确的单词卡片！</div>
+    <button class="action-btn green" onclick="playQuizSound()">🔊 播放声音</button>
+    <div class="quiz-options" id="quizOptions"></div>
+    <div class="feedback" id="quizFeedback"></div>
+  </section>
+
+  <script>
+    const CAT_META = {
+      all:     { label: '全部',     cls: '' },
+      letter:  { label: '字母发音', cls: 'cat-letter' },
+      short:   { label: '短元音',   cls: 'cat-short' },
+      long:    { label: '长元音',   cls: 'cat-long' },
+      digraph: { label: '辅音组合', cls: 'cat-digraph' },
+      vteam:   { label: '元音组合', cls: 'cat-vteam' },
+      rctrl:   { label: 'R控制元音', cls: 'cat-rctrl' },
+      blend:   { label: '辅音连缀', cls: 'cat-blend' }
+    };
+
+    // 精确覆盖全部 84 个 Phonics 发音规则，每条均自带可拆解拼读 parts 和分类 wcat
+    const PHONICS_84 = [
+      // === 字母发音 [26] ===
+      { cat:'letter', wcat:'food',   code:'A a', say:'A', word:'apple',    parts:['a','pp','le'], zh:'苹果',   emoji:'🍎', tip:'/æ/ 张大嘴短促发“啊”' },
+      { cat:'letter', wcat:'animal', code:'B b', say:'B', word:'bear',     parts:['b','ear'],     zh:'小熊',   emoji:'🐻', tip:'/b/ 双唇紧闭再爆破' },
+      { cat:'letter', wcat:'animal', code:'C c', say:'C', word:'cat',      parts:['c','a','t'],     zh:'小猫',   emoji:'🐱', tip:'/k/ 喉咙轻轻发“可”' },
+      { cat:'letter', wcat:'animal', code:'D d', say:'D', word:'dog',      parts:['d','o','g'],     zh:'小狗',   emoji:'🐶', tip:'/d/ 舌尖抵上齿龈' },
+      { cat:'letter', wcat:'food',   code:'E e', say:'E', word:'egg',      parts:['e','gg'],        zh:'鸡蛋',   emoji:'🥚', tip:'/e/ 嘴角向两边微拉' },
+      { cat:'letter', wcat:'animal', code:'F f', say:'F', word:'fish',     parts:['f','i','sh'],    zh:'小鱼',   emoji:'🐟', tip:'/f/ 上牙轻咬下唇吹气' },
+      { cat:'letter', wcat:'animal', code:'G g', say:'G', word:'goat',     parts:['g','oa','t'],    zh:'山羊',   emoji:'🐐', tip:'/g/ 像发“哥”的声母' },
+      { cat:'letter', wcat:'daily',  code:'H h', say:'H', word:'hat',      parts:['h','a','t'],     zh:'帽子',   emoji:'👒', tip:'/h/ 轻轻哈气' },
+      { cat:'letter', wcat:'daily',  code:'I i', say:'I', word:'igloo',    parts:['i','g','loo'],   zh:'冰屋',   emoji:'🧊', tip:'/ɪ/ 短促的“衣”' },
+      { cat:'letter', wcat:'food',   code:'J j', say:'J', word:'jam',      parts:['j','a','m'],     zh:'果酱',   emoji:'🍓', tip:'/dʒ/ 类似“知”的浊音' },
+      { cat:'letter', wcat:'daily',  code:'K k', say:'K', word:'kite',     parts:['k','i','te'],    zh:'风筝',   emoji:'🪁', tip:'/k/ 清脆的“克”' },
+      { cat:'letter', wcat:'animal', code:'L l', say:'L', word:'lion',     parts:['l','i','on'],    zh:'狮子',   emoji:'🦁', tip:'/l/ 舌尖顶住上牙龈' },
+      { cat:'letter', wcat:'food',   code:'M m', say:'M', word:'milk',     parts:['m','i','l','k'], zh:'牛奶',   emoji:'🥛', tip:'/m/ 闭嘴哼鸣“嗯”' },
+      { cat:'letter', wcat:'daily',  code:'N n', say:'N', word:'nest',     parts:['n','e','st'],    zh:'鸟窝',   emoji:'🪺', tip:'/n/ 鼻音轻发' },
+      { cat:'letter', wcat:'food',   code:'O o', say:'O', word:'orange',   parts:['o','r','ange'],  zh:'橙子',   emoji:'🍊', tip:'/ɑ/ 嘴巴圆圆张大' },
+      { cat:'letter', wcat:'animal', code:'P p', say:'P', word:'pig',      parts:['p','i','g'],     zh:'小猪',   emoji:'🐷', tip:'/p/ 双唇喷气发“泼”' },
+      { cat:'letter', wcat:'daily',  code:'Q q', say:'Q', word:'queen',    parts:['qu','ee','n'],   zh:'女王',   emoji:'👑', tip:'/kw/ 类似“夸”' },
+      { cat:'letter', wcat:'animal', code:'R r', say:'R', word:'rabbit',   parts:['r','a','bb','it'],zh:'兔子',  emoji:'🐰', tip:'/r/ 舌尖轻轻卷起' },
+      { cat:'letter', wcat:'daily',  code:'S s', say:'S', word:'sun',      parts:['s','u','n'],     zh:'太阳',   emoji:'☀️', tip:'/s/ 像小蛇“嘶嘶”叫' },
+      { cat:'letter', wcat:'animal', code:'T t', say:'T', word:'tiger',    parts:['t','i','g','er'],zh:'老虎',   emoji:'🐯', tip:'/t/ 轻快发“特”' },
+      { cat:'letter', wcat:'daily',  code:'U u', say:'U', word:'umbrella', parts:['u','m','br','ella'],zh:'雨伞',emoji:'☂️', tip:'/ʌ/ 嘴巴自然发“啊”' },
+      { cat:'letter', wcat:'daily',  code:'V v', say:'V', word:'van',      parts:['v','a','n'],     zh:'面包车', emoji:'🚐', tip:'/v/ 上牙咬下唇震动' },
+      { cat:'letter', wcat:'daily',  code:'W w', say:'W', word:'watch',    parts:['w','a','tch'],   zh:'手表',   emoji:'⌚', tip:'/w/ 嘴唇圆圆像“乌”' },
+      { cat:'letter', wcat:'daily',  code:'X x', say:'X', word:'box',      parts:['b','o','x'],     zh:'盒子',   emoji:'📦', tip:'/ks/ 像“克+嘶”' },
+      { cat:'letter', wcat:'daily',  code:'Y y', say:'Y', word:'yo-yo',    parts:['y','o','y','o'], zh:'溜溜球', emoji:'🪀', tip:'/j/ 像发“呀”的开头' },
+      { cat:'letter', wcat:'animal', code:'Z z', say:'Z', word:'zebra',    parts:['z','e','br','a'],zh:'斑马',   emoji:'🦓', tip:'/z/ 像小蜜蜂“嗡嗡”' },
+
+      // === 短元音 [5] ===
+      { cat:'short', wcat:'animal', code:'a', say:'ah', word:'ant',  parts:['a','nt'],    zh:'蚂蚁', emoji:'🐜', tip:'短元音 /æ/ 嘴巴张大' },
+      { cat:'short', wcat:'daily',  code:'e', say:'eh', word:'bed',  parts:['b','e','d'], zh:'小床', emoji:'🛏️', tip:'短元音 /e/ 扁嘴微笑' },
+      { cat:'short', wcat:'animal', code:'i', say:'ih', word:'pig',  parts:['p','i','g'], zh:'小猪', emoji:'🐷', tip:'短元音 /ɪ/ 短促“衣”' },
+      { cat:'short', wcat:'animal', code:'o', say:'ah', word:'fox',  parts:['f','o','x'], zh:'狐狸', emoji:'🦊', tip:'短元音 /ɑ/ 圆嘴张开' },
+      { cat:'short', wcat:'daily',  code:'u', say:'uh', word:'cup',  parts:['c','u','p'], zh:'杯子', emoji:'🥤', tip:'短元音 /ʌ/ 放松发“啊”' },
+
+      // === 长元音 [4] ===
+      { cat:'long', wcat:'food',  code:'a_e', say:'ay',  word:'cake', parts:['c','a','ke'], zh:'蛋糕',   emoji:'🎂', tip:'魔法E让A读本身音 /eɪ/' },
+      { cat:'long', wcat:'daily', code:'i_e', say:'eye', word:'bike', parts:['b','i','ke'], zh:'自行车', emoji:'🚲', tip:'魔法E让I读本身音 /aɪ/' },
+      { cat:'long', wcat:'daily', code:'o_e', say:'oh',  word:'bone', parts:['b','o','ne'], zh:'骨头',   emoji:'🦴', tip:'魔法E让O读本身音 /oʊ/' },
+      { cat:'long', wcat:'daily', code:'u_e', say:'you', word:'cube', parts:['c','u','be'], zh:'立方体', emoji:'🧊', tip:'魔法E让U读本身音 /juː/' },
+
+      // === 辅音组合 [8] ===
+      { cat:'digraph', wcat:'animal', code:'sh',      say:'sh',  word:'sheep',  parts:['sh','ee','p'], zh:'绵羊',   emoji:'🐑', tip:'/ʃ/ 像“嘘——”的声音' },
+      { cat:'digraph', wcat:'food',   code:'ch',      say:'ch',  word:'cheese', parts:['ch','ee','se'],zh:'奶酪',   emoji:'🧀', tip:'/tʃ/ 像打喷嚏“阿嚏”' },
+      { cat:'digraph', wcat:'daily',  code:'th (清)', say:'th',  word:'three',  parts:['th','r','ee'], zh:'数字3',  emoji:'3️⃣', tip:'/θ/ 舌尖轻抵牙缝吹气' },
+      { cat:'digraph', wcat:'daily',  code:'th (浊)', say:'the', word:'mother', parts:['m','o','th','er'],zh:'妈妈',emoji:'👩', tip:'/ð/ 舌尖轻抵牙缝声带震动' },
+      { cat:'digraph', wcat:'daily',  code:'ph',      say:'f',   word:'phone',  parts:['ph','o','ne'], zh:'电话',   emoji:'📱', tip:'/f/ 和字母 F 发音一样' },
+      { cat:'digraph', wcat:'animal', code:'wh',      say:'w',   word:'whale',  parts:['wh','a','le'], zh:'鲸鱼',   emoji:'🐳', tip:'/w/ 圆嘴轻轻吹气' },
+      { cat:'digraph', wcat:'daily',  code:'ng',      say:'ing', word:'ring',   parts:['r','i','ng'],  zh:'戒指',   emoji:'💍', tip:'/ŋ/ 后鼻音“嗯”' },
+      { cat:'digraph', wcat:'animal', code:'ck',      say:'k',   word:'duck',   parts:['d','u','ck'],  zh:'鸭子',   emoji:'🦆', tip:'/k/ 两个字母只发一个“克”' },
+
+      // === 元音组合 [13] ===
+      { cat:'vteam', wcat:'animal', code:'ee',      say:'ee', word:'bee',    parts:['b','ee'],        zh:'蜜蜂', emoji:'🐝', tip:'/iː/ 微笑拉长发“衣”' },
+      { cat:'vteam', wcat:'food',   code:'ea',      say:'ee', word:'peach',  parts:['p','ea','ch'],   zh:'桃子', emoji:'🍑', tip:'/iː/ 和 ee 发音相同' },
+      { cat:'vteam', wcat:'daily',  code:'oo (长)', say:'oo', word:'moon',   parts:['m','oo','n'],    zh:'月亮', emoji:'🌙', tip:'/uː/ 圆嘴拉长发“呜”' },
+      { cat:'vteam', wcat:'daily',  code:'oo (短)', say:'uh', word:'book',   parts:['b','oo','k'],    zh:'书本', emoji:'📘', tip:'/ʊ/ 短促发“乌”' },
+      { cat:'vteam', wcat:'daily',  code:'ai',      say:'ay', word:'rain',   parts:['r','ai','n'],    zh:'下雨', emoji:'🌧️', tip:'/eɪ/ 两个元音走，前说话' },
+      { cat:'vteam', wcat:'daily',  code:'ay',      say:'ay', word:'day',    parts:['d','ay'],        zh:'白天', emoji:'🌤️', tip:'/eɪ/ 常在词尾发 A 音' },
+      { cat:'vteam', wcat:'daily',  code:'oa',      say:'oh', word:'boat',   parts:['b','oa','t'],    zh:'小船', emoji:'⛵', tip:'/oʊ/ 读字母 O 的名字' },
+      { cat:'vteam', wcat:'daily',  code:'ow',      say:'oh', word:'snow',   parts:['sn','ow'],       zh:'下雪', emoji:'❄️', tip:'/oʊ/ 或 /aʊ/ (cow 奶牛)' },
+      { cat:'vteam', wcat:'daily',  code:'ou',      say:'ow', word:'house',  parts:['h','ou','se'],   zh:'房子', emoji:'🏠', tip:'/aʊ/ 像痛呼“哎呦”' },
+      { cat:'vteam', wcat:'daily',  code:'oi',      say:'oy', word:'coin',   parts:['c','oi','n'],    zh:'硬币', emoji:'🪙', tip:'/ɔɪ/ 嘴型由圆变扁“哦衣”' },
+      { cat:'vteam', wcat:'daily',  code:'oy',      say:'oy', word:'boy',    parts:['b','oy'],        zh:'男孩', emoji:'👦', tip:'/ɔɪ/ 常出现在词尾' },
+      { cat:'vteam', wcat:'daily',  code:'au',      say:'aw', word:'autumn', parts:['au','t','u','m','n'],zh:'秋天',emoji:'🍂', tip:'/ɔː/ 圆嘴发“哦——”' },
+      { cat:'vteam', wcat:'animal', code:'aw',      say:'aw', word:'paw',    parts:['p','aw'],        zh:'小爪子',emoji:'🐾', tip:'/ɔː/ 和 au 发音相同' },
+
+      // === R控制元音 [5] ===
+      { cat:'rctrl', wcat:'daily',  code:'ar', say:'ar', word:'car',    parts:['c','ar'],        zh:'小汽车', emoji:'🚗', tip:'/ɑːr/ 像海盗喊“阿——”' },
+      { cat:'rctrl', wcat:'daily',  code:'er', say:'er', word:'flower', parts:['fl','ow','er'],  zh:'花朵',   emoji:'🌸', tip:'/ər/ 轻轻卷舌发“儿”' },
+      { cat:'rctrl', wcat:'animal', code:'ir', say:'er', word:'bird',   parts:['b','ir','d'],    zh:'小鸟',   emoji:'🐦', tip:'/ɜːr/ 和 er 发音相同' },
+      { cat:'rctrl', wcat:'food',   code:'or', say:'or', word:'corn',   parts:['c','or','n'],    zh:'玉米',   emoji:'🌽', tip:'/ɔːr/ 圆嘴卷舌“哦儿”' },
+      { cat:'rctrl', wcat:'animal', code:'ur', say:'er', word:'turtle', parts:['t','ur','t','le'],zh:'乌龟',  emoji:'🐢', tip:'/ɜːr/ 和 ir/er 发音相同' },
+
+      // === 辅音连缀 [23] ===
+      { cat:'blend', wcat:'daily',  code:'bl', say:'bl', word:'blue',    parts:['bl','ue'],         zh:'蓝色', emoji:'🔵', tip:'连读 /b/+/l/' },
+      { cat:'blend', wcat:'daily',  code:'cl', say:'cl', word:'clock',   parts:['cl','o','ck'],     zh:'闹钟', emoji:'⏰', tip:'连读 /k/+/l/' },
+      { cat:'blend', wcat:'daily',  code:'fl', say:'fl', word:'flag',    parts:['fl','a','g'],      zh:'旗子', emoji:'🚩', tip:'连读 /f/+/l/' },
+      { cat:'blend', wcat:'daily',  code:'gl', say:'gl', word:'glasses', parts:['gl','a','ss','es'],zh:'眼镜', emoji:'👓', tip:'连读 /g/+/l/' },
+      { cat:'blend', wcat:'daily',  code:'pl', say:'pl', word:'plane',   parts:['pl','a','ne'],     zh:'飞机', emoji:'✈️', tip:'连读 /p/+/l/' },
+      { cat:'blend', wcat:'daily',  code:'sl', say:'sl', word:'sleep',   parts:['sl','ee','p'],     zh:'睡觉', emoji:'😴', tip:'连读 /s/+/l/' },
+      { cat:'blend', wcat:'food',   code:'br', say:'br', word:'bread',   parts:['br','ea','d'],     zh:'面包', emoji:'🍞', tip:'连读 /b/+/r/' },
+      { cat:'blend', wcat:'animal', code:'cr', say:'cr', word:'crab',    parts:['cr','a','b'],      zh:'螃蟹', emoji:'🦀', tip:'连读 /k/+/r/' },
+      { cat:'blend', wcat:'daily',  code:'dr', say:'dr', word:'drum',    parts:['dr','u','m'],      zh:'小鼓', emoji:'🥁', tip:'连读 /d/+/r/' },
+      { cat:'blend', wcat:'animal', code:'fr', say:'fr', word:'frog',    parts:['fr','o','g'],      zh:'青蛙', emoji:'🐸', tip:'连读 /f/+/r/' },
+      { cat:'blend', wcat:'food',   code:'gr', say:'gr', word:'grape',   parts:['gr','a','pe'],     zh:'葡萄', emoji:'🍇', tip:'连读 /g/+/r/' },
+      { cat:'blend', wcat:'daily',  code:'pr', say:'pr', word:'present', parts:['pr','e','s','e','nt'],zh:'礼物',emoji:'🎁', tip:'连读 /p/+/r/' },
+      { cat:'blend', wcat:'daily',  code:'tr', say:'tr', word:'tree',    parts:['tr','ee'],         zh:'大树', emoji:'🌳', tip:'连读 /t/+/r/' },
+      { cat:'blend', wcat:'daily',  code:'sc', say:'sk', word:'scarf',   parts:['sc','ar','f'],     zh:'围巾', emoji:'🧣', tip:'连读 /s/+/k/' },
+      { cat:'blend', wcat:'daily',  code:'sk', say:'sk', word:'skirt',   parts:['sk','ir','t'],     zh:'裙子', emoji:'👗', tip:'连读 /s/+/k/' },
+      { cat:'blend', wcat:'daily',  code:'sm', say:'sm', word:'smile',   parts:['sm','i','le'],     zh:'微笑', emoji:'😊', tip:'连读 /s/+/m/' },
+      { cat:'blend', wcat:'animal', code:'sn', say:'sn', word:'snail',   parts:['sn','ai','l'],     zh:'蜗牛', emoji:'🐌', tip:'连读 /s/+/n/' },
+      { cat:'blend', wcat:'daily',  code:'sp', say:'sp', word:'spoon',   parts:['sp','oo','n'],     zh:'勺子', emoji:'🥄', tip:'连读 /s/+/p/' },
+      { cat:'blend', wcat:'daily',  code:'st', say:'st', word:'star',    parts:['st','ar'],         zh:'星星', emoji:'⭐', tip:'连读 /s/+/t/' },
+      { cat:'blend', wcat:'animal', code:'sw', say:'sw', word:'swan',    parts:['sw','a','n'],      zh:'天鹅', emoji:'🦢', tip:'连读 /s/+/w/' },
+      { cat:'blend', wcat:'daily',  code:'tw', say:'tw', word:'twenty',  parts:['tw','e','n','t','y'],zh:'20', emoji:'2️⃣', tip:'连读 /t/+/w/' },
+      { cat:'blend', wcat:'daily',  code:'nd', say:'nd', word:'hand',    parts:['h','a','nd'],      zh:'小手', emoji:'✋', tip:'词尾连读 /n/+/d/' },
+      { cat:'blend', wcat:'daily',  code:'nt', say:'nt', word:'tent',    parts:['t','e','nt'],      zh:'帐篷', emoji:'⛺', tip:'词尾连读 /n/+/t/' }
+    ];
+
+    // 自动去重构建覆盖全部 84 个 phonics 的拼读词库
+    const WORD_BANK = PHONICS_84.map(item => ({
+      parts: item.parts,
+      word: item.word,
+      zh: item.zh,
+      emoji: item.emoji,
+      cat: item.wcat
+    }));
+
+    let stars = 0;
+    let activeCat = 'all';
+    let currentItem = PHONICS_84[0];
+    let filteredWords = [...WORD_BANK];
+    let wordIndex = 0;
+    let currentQuizAnswer = null;
+
+    function speak(text, rate = 0.82) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      utter.rate = rate;
+      utter.pitch = 1.08;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function addStar() {
+      stars++;
+      document.getElementById('starCount').textContent = stars;
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+      if (id === 'quiz') setupQuiz();
+    }
+
+    function jumpToBlend() {
+      document.querySelectorAll('.filter-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+      filteredWords = [...WORD_BANK];
+      const idx = filteredWords.findIndex(w => w.word === currentItem.word);
+      wordIndex = idx >= 0 ? idx : 0;
+      renderWord();
+      switchTab('blend', document.getElementById('tabBlend'));
+      setTimeout(playBlending, 250);
+    }
+
+    function renderPills() {
+      const bar = document.getElementById('pillBar');
+      bar.innerHTML = '';
+      Object.keys(CAT_META).forEach(key => {
+        const count = key === 'all'
+          ? PHONICS_84.length
+          : PHONICS_84.filter(x => x.cat === key).length;
+        const btn = document.createElement('button');
+        btn.className = 'pill-btn' + (activeCat === key ? ' active' : '');
+        btn.innerHTML = `${CAT_META[key].label}<span>[${count}]</span>`;
+        btn.onclick = () => {
+          activeCat = key;
+          renderPills();
+          renderGrid();
+        };
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('phonicsGrid');
+      grid.innerHTML = '';
+      const list = activeCat === 'all'
+        ? PHONICS_84
+        : PHONICS_84.filter(x => x.cat === activeCat);
+
+      list.forEach(item => {
+        const div = document.createElement('div');
+        div.className = `p-tile ${CAT_META[item.cat].cls}`;
+        div.innerHTML = `<div class="p-code">${item.code}</div><div class="p-sub">${item.emoji} ${item.word}</div>`;
+        div.onclick = () => {
+          currentItem = item;
+          document.getElementById('spotEmoji').textContent = item.emoji;
+          document.getElementById('spotCat').textContent = CAT_META[item.cat].label;
+          document.getElementById('spotCode').textContent = item.code;
+          document.getElementById('spotWord').textContent = `${item.word} (${item.zh})`;
+          document.getElementById('spotTip').textContent = `发音提示：${item.tip}`;
+          speakCurrent();
+        };
+        grid.appendChild(div);
+      });
+    }
+
+    function speakCurrent() {
+      speak(`${currentItem.say}. ${currentItem.word}`, 0.8);
+    }
+
+    function filterWords(cat, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      filteredWords = cat === 'all' ? [...WORD_BANK] : WORD_BANK.filter(w => w.cat === cat);
+      wordIndex = 0;
+      renderWord();
+    }
+
+    function renderWord() {
+      const item = filteredWords[wordIndex];
+      document.getElementById('blendEmoji').textContent = item.emoji;
+      document.getElementById('blendMeaning').textContent = `${item.zh} (${item.word})`;
+      document.getElementById('wordCounter').textContent = `${wordIndex + 1} / ${filteredWords.length}`;
+      const stage = document.getElementById('blendStage');
+      stage.innerHTML = '';
+      const colors = ['c1', 'v', 'c2', 'c3'];
+      item.parts.forEach((part, idx) => {
+        const b = document.createElement('div');
+        b.className = `blend-block ${colors[idx % colors.length]}`;
+        b.textContent = part;
+        b.onclick = () => {
+          b.classList.add('bounce');
+          setTimeout(() => b.classList.remove('bounce'), 300);
+          speak(part, 0.72);
+        };
+        stage.appendChild(b);
+      });
+    }
+
+    function playBlending() {
+      const item = filteredWords[wordIndex];
+      const blocks = document.querySelectorAll('.blend-block');
+      let delay = 0;
+      item.parts.forEach((part, idx) => {
+        setTimeout(() => {
+          blocks[idx].classList.add('bounce');
+          speak(part, 0.72);
+          setTimeout(() => blocks[idx].classList.remove('bounce'), 350);
+        }, delay);
+        delay += 600;
+      });
+      setTimeout(() => {
+        blocks.forEach(b => b.classList.add('bounce'));
+        speak(item.word, 0.85);
+        setTimeout(() => blocks.forEach(b => b.classList.remove('bounce')), 450);
+      }, delay + 250);
+    }
+
+    function prevWord() {
+      wordIndex = (wordIndex - 1 + filteredWords.length) % filteredWords.length;
+      renderWord();
+    }
+
+    function nextWord() {
+      wordIndex = (wordIndex + 1) % filteredWords.length;
+      renderWord();
+    }
+
+    function setupQuiz() {
+      document.getElementById('quizFeedback').textContent = '';
+      const pool = [...WORD_BANK].sort(() => Math.random() - 0.5).slice(0, 4);
+      currentQuizAnswer = pool[Math.floor(Math.random() * pool.length)];
+
+      const container = document.getElementById('quizOptions');
+      container.innerHTML = '';
+      pool.forEach(opt => {
+        const card = document.createElement('div');
+        card.className = 'quiz-card';
+        card.innerHTML = `<div style="font-size:2.8rem">${opt.emoji}</div><div>${opt.word}</div>`;
+        card.onclick = () => {
+          const fb = document.getElementById('quizFeedback');
+          if (opt.word === currentQuizAnswer.word) {
+            card.classList.add('correct');
+            fb.textContent = `🎉 答对啦！${opt.zh} (${opt.word}) +1⭐`;
+            addStar();
+            speak('Great job!', 1.0);
+            setTimeout(setupQuiz, 1400);
+          } else {
+            card.classList.add('wrong');
+            fb.textContent = '💪 再听一次试试看哦！';
+            setTimeout(() => card.classList.remove('wrong'), 700);
+            setTimeout(playQuizSound, 600);
+          }
+        };
+        container.appendChild(card);
+      });
+      setTimeout(playQuizSound, 300);
+    }
+
+    function playQuizSound() {
+      if (currentQuizAnswer) speak(currentQuizAnswer.word, 0.8);
+    }
+
+    renderPills();
+    renderGrid();
+    renderWord();
+  </script>
+</body>
+</html>
