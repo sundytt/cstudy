@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>快乐自然拼读乐园（84个发音全覆盖版）</title>
+  <title>快乐自然拼读乐园（纯正 Phonics 音素修复版）</title>
   <style>
     :root {
       --bg: #FFF9E6;
@@ -270,17 +270,18 @@
       background: var(--accent);
       border: none;
       border-radius: 999px;
-      padding: 12px 24px;
-      font-size: 1.08rem;
+      padding: 11px 22px;
+      font-size: 1.05rem;
       font-weight: bold;
       color: #4a3500;
       cursor: pointer;
       box-shadow: 0 5px 0 #d9a400;
-      margin: 6px;
+      margin: 5px;
     }
     .action-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #d9a400; }
     .action-btn.green { background: #2ECC71; color: white; box-shadow: 0 5px 0 #219653; }
     .action-btn.blue  { background: #45B7D1; color: white; box-shadow: 0 5px 0 #2d8ca3; }
+    .action-btn.pink  { background: #FF7675; color: white; box-shadow: 0 5px 0 #d65a59; }
 
     .word-counter {
       font-size: 0.95rem;
@@ -335,15 +336,16 @@
   <!-- 1. 全部84个发音库 -->
   <section id="phonics" class="panel active">
     <div class="spotlight-card">
-      <div class="spot-emoji" id="spotEmoji" onclick="speakCurrent()">🍎</div>
+      <div class="spot-emoji" id="spotEmoji" onclick="speakPhonicsSound()">🍎</div>
       <div class="spot-text">
         <div class="spot-cat-tag" id="spotCat">字母发音</div>
         <div class="spot-letter" id="spotCode">A a</div>
         <div class="spot-word" id="spotWord">apple (苹果)</div>
-        <div class="spot-sound" id="spotTip">发音提示：/æ/ 张大嘴短促发“啊”</div>
+        <div class="spot-sound" id="spotTip">拼读音素：/æ/ 张大嘴短促发“啊”</div>
       </div>
       <div>
-        <button class="action-btn green" onclick="speakCurrent()">🔊 再听一遍</button>
+        <button class="action-btn green" onclick="speakPhonicsSound()">🎵 听拼读音</button>
+        <button class="action-btn pink" onclick="speakLetterName()">🔤 听字母名</button>
         <button class="action-btn blue" onclick="jumpToBlend()">🧩 去拼读这个词</button>
       </div>
     </div>
@@ -362,7 +364,7 @@
     </div>
 
     <div class="blend-emoji" id="blendEmoji">🍎</div>
-    <p style="font-size: 1.05rem; color: #636e72; margin: 0;">先点单个积木听音，再点“一键连读”拼出完整单词！</p>
+    <p style="font-size: 1.05rem; color: #636e72; margin: 0;">点击每个积木听它的<b>拼读音素</b>，再点“一键连读”拼出完整单词！</p>
     <div class="blend-stage" id="blendStage"></div>
     <div>
       <button class="action-btn" onclick="prevWord()">⬅️ 上一个</button>
@@ -382,6 +384,54 @@
   </section>
 
   <script>
+    // 专门为 TTS 优化的自然拼读音素发音映射（避免读成字母名称）
+    const PHONEME_TTS = {
+      // 单辅音拼读音素
+      'b': 'buh', 'c': 'kuh', 'd': 'duh', 'f': 'fff', 'g': 'guh', 'h': 'hhh',
+      'j': 'juh', 'k': 'kuh', 'l': 'lll', 'm': 'mmm', 'n': 'nnn', 'p': 'puh',
+      'q': 'kwuh', 'r': 'rrr', 's': 'sss', 't': 'tuh', 'v': 'vvv', 'w': 'wuh',
+      'x': 'ks', 'y': 'yuh', 'z': 'zzz',
+
+      // 短元音拼读音素
+      'a': 'a', 'e': 'eh', 'i': 'ih', 'o': 'ah', 'u': 'uh',
+
+      // 长元音 / 魔法E / 元音组合
+      'a_e': 'ay', 'ay': 'ay', 'ai': 'ay', 'ke': 'kuh', 'ne': 'nuh', 'be': 'buh',
+      'i_e': 'eye',
+      'o_e': 'oh', 'oa': 'oh', 'ow': 'oh',
+      'u_e': 'you', 'ue': 'oo',
+      'ee': 'ee', 'ea': 'ee',
+      'oo': 'ooo', 'ou': 'ow', 'oi': 'oy', 'oy': 'oy', 'au': 'aw', 'aw': 'aw',
+
+      // 辅音组合 digraphs
+      'sh': 'shhh', 'ch': 'chuh', 'th': 'thhh', 'ph': 'fff', 'wh': 'wuh',
+      'ng': 'ing', 'ck': 'kuh', 'qu': 'kwuh',
+
+      // R控制元音
+      'ar': 'ar', 'er': 'er', 'ir': 'er', 'or': 'or', 'ur': 'er',
+
+      // 辅音连缀 blends
+      'bl': 'bluh', 'cl': 'kluh', 'fl': 'fluh', 'gl': 'gluh', 'pl': 'pluh', 'sl': 'sluh',
+      'br': 'bruh', 'cr': 'kruh', 'dr': 'druh', 'fr': 'fruhh', 'gr': 'gruh', 'pr': 'pruh', 'tr': 'truh',
+      'sc': 'skuh', 'sk': 'skuh', 'sm': 'smuh', 'sn': 'snuh', 'sp': 'spuh', 'st': 'stuh', 'sw': 'swuh',
+      'tw': 'twuh', 'nd': 'nd', 'nt': 'nt',
+
+      // 常见辅助音节片段
+      'pp': 'puh', 'le': 'ul', 'gg': 'guh', 'on': 'un', 'ange': 'anj', 'bb': 'buh',
+      'it': 'it', 'ella': 'eluh', 'tch': 'chuh', 'se': 'ss', 'ss': 'ss', 'es': 'iz',
+      'loo': 'loo', 'te': 'tuh', 'ant': 'ant', 'm': 'm', 'n': 'n', 'y': 'ee'
+    };
+
+    function toPhonicsSpeech(token) {
+      const clean = token.toLowerCase().replace(/\s*\(.*?\)/g, '').trim();
+      if (PHONEME_TTS[clean]) return PHONEME_TTS[clean];
+      // 若是2字母连缀如 bl, tr, st，拼接两个音素让TTS自然连读
+      if (clean.length === 2 && PHONEME_TTS[clean[0]] && PHONEME_TTS[clean[1]]) {
+        return `${PHONEME_TTS[clean[0]]}${PHONEME_TTS[clean[1]]}`;
+      }
+      return clean;
+    }
+
     const CAT_META = {
       all:     { label: '全部',     cls: '' },
       letter:  { label: '字母发音', cls: 'cat-letter' },
@@ -393,108 +443,106 @@
       blend:   { label: '辅音连缀', cls: 'cat-blend' }
     };
 
-    // 精确覆盖全部 84 个 Phonics 发音规则，每条均自带可拆解拼读 parts 和分类 wcat
     const PHONICS_84 = [
       // === 字母发音 [26] ===
-      { cat:'letter', wcat:'food',   code:'A a', say:'A', word:'apple',    parts:['a','pp','le'], zh:'苹果',   emoji:'🍎', tip:'/æ/ 张大嘴短促发“啊”' },
-      { cat:'letter', wcat:'animal', code:'B b', say:'B', word:'bear',     parts:['b','ear'],     zh:'小熊',   emoji:'🐻', tip:'/b/ 双唇紧闭再爆破' },
-      { cat:'letter', wcat:'animal', code:'C c', say:'C', word:'cat',      parts:['c','a','t'],     zh:'小猫',   emoji:'🐱', tip:'/k/ 喉咙轻轻发“可”' },
-      { cat:'letter', wcat:'animal', code:'D d', say:'D', word:'dog',      parts:['d','o','g'],     zh:'小狗',   emoji:'🐶', tip:'/d/ 舌尖抵上齿龈' },
-      { cat:'letter', wcat:'food',   code:'E e', say:'E', word:'egg',      parts:['e','gg'],        zh:'鸡蛋',   emoji:'🥚', tip:'/e/ 嘴角向两边微拉' },
-      { cat:'letter', wcat:'animal', code:'F f', say:'F', word:'fish',     parts:['f','i','sh'],    zh:'小鱼',   emoji:'🐟', tip:'/f/ 上牙轻咬下唇吹气' },
-      { cat:'letter', wcat:'animal', code:'G g', say:'G', word:'goat',     parts:['g','oa','t'],    zh:'山羊',   emoji:'🐐', tip:'/g/ 像发“哥”的声母' },
-      { cat:'letter', wcat:'daily',  code:'H h', say:'H', word:'hat',      parts:['h','a','t'],     zh:'帽子',   emoji:'👒', tip:'/h/ 轻轻哈气' },
-      { cat:'letter', wcat:'daily',  code:'I i', say:'I', word:'igloo',    parts:['i','g','loo'],   zh:'冰屋',   emoji:'🧊', tip:'/ɪ/ 短促的“衣”' },
-      { cat:'letter', wcat:'food',   code:'J j', say:'J', word:'jam',      parts:['j','a','m'],     zh:'果酱',   emoji:'🍓', tip:'/dʒ/ 类似“知”的浊音' },
-      { cat:'letter', wcat:'daily',  code:'K k', say:'K', word:'kite',     parts:['k','i','te'],    zh:'风筝',   emoji:'🪁', tip:'/k/ 清脆的“克”' },
-      { cat:'letter', wcat:'animal', code:'L l', say:'L', word:'lion',     parts:['l','i','on'],    zh:'狮子',   emoji:'🦁', tip:'/l/ 舌尖顶住上牙龈' },
-      { cat:'letter', wcat:'food',   code:'M m', say:'M', word:'milk',     parts:['m','i','l','k'], zh:'牛奶',   emoji:'🥛', tip:'/m/ 闭嘴哼鸣“嗯”' },
-      { cat:'letter', wcat:'daily',  code:'N n', say:'N', word:'nest',     parts:['n','e','st'],    zh:'鸟窝',   emoji:'🪺', tip:'/n/ 鼻音轻发' },
-      { cat:'letter', wcat:'food',   code:'O o', say:'O', word:'orange',   parts:['o','r','ange'],  zh:'橙子',   emoji:'🍊', tip:'/ɑ/ 嘴巴圆圆张大' },
-      { cat:'letter', wcat:'animal', code:'P p', say:'P', word:'pig',      parts:['p','i','g'],     zh:'小猪',   emoji:'🐷', tip:'/p/ 双唇喷气发“泼”' },
-      { cat:'letter', wcat:'daily',  code:'Q q', say:'Q', word:'queen',    parts:['qu','ee','n'],   zh:'女王',   emoji:'👑', tip:'/kw/ 类似“夸”' },
-      { cat:'letter', wcat:'animal', code:'R r', say:'R', word:'rabbit',   parts:['r','a','bb','it'],zh:'兔子',  emoji:'🐰', tip:'/r/ 舌尖轻轻卷起' },
-      { cat:'letter', wcat:'daily',  code:'S s', say:'S', word:'sun',      parts:['s','u','n'],     zh:'太阳',   emoji:'☀️', tip:'/s/ 像小蛇“嘶嘶”叫' },
-      { cat:'letter', wcat:'animal', code:'T t', say:'T', word:'tiger',    parts:['t','i','g','er'],zh:'老虎',   emoji:'🐯', tip:'/t/ 轻快发“特”' },
-      { cat:'letter', wcat:'daily',  code:'U u', say:'U', word:'umbrella', parts:['u','m','br','ella'],zh:'雨伞',emoji:'☂️', tip:'/ʌ/ 嘴巴自然发“啊”' },
-      { cat:'letter', wcat:'daily',  code:'V v', say:'V', word:'van',      parts:['v','a','n'],     zh:'面包车', emoji:'🚐', tip:'/v/ 上牙咬下唇震动' },
-      { cat:'letter', wcat:'daily',  code:'W w', say:'W', word:'watch',    parts:['w','a','tch'],   zh:'手表',   emoji:'⌚', tip:'/w/ 嘴唇圆圆像“乌”' },
-      { cat:'letter', wcat:'daily',  code:'X x', say:'X', word:'box',      parts:['b','o','x'],     zh:'盒子',   emoji:'📦', tip:'/ks/ 像“克+嘶”' },
-      { cat:'letter', wcat:'daily',  code:'Y y', say:'Y', word:'yo-yo',    parts:['y','o','y','o'], zh:'溜溜球', emoji:'🪀', tip:'/j/ 像发“呀”的开头' },
-      { cat:'letter', wcat:'animal', code:'Z z', say:'Z', word:'zebra',    parts:['z','e','br','a'],zh:'斑马',   emoji:'🦓', tip:'/z/ 像小蜜蜂“嗡嗡”' },
+      { cat:'letter', wcat:'food',   code:'A a', letterName:'A', phoneme:'a',    word:'apple',    parts:['a','pp','le'],    zh:'苹果',   emoji:'🍎', tip:'拼读音素 /æ/（张大嘴短促“啊”）' },
+      { cat:'letter', wcat:'animal', code:'B b', letterName:'B', phoneme:'buh',  word:'bear',     parts:['b','ear'],        zh:'小熊',   emoji:'🐻', tip:'拼读音素 /b/（双唇闭紧轻发“啵”）' },
+      { cat:'letter', wcat:'animal', code:'C c', letterName:'C', phoneme:'kuh',  word:'cat',      parts:['c','a','t'],        zh:'小猫',   emoji:'🐱', tip:'拼读音素 /k/（喉咙轻发“克”）' },
+      { cat:'letter', wcat:'animal', code:'D d', letterName:'D', phoneme:'duh',  word:'dog',      parts:['d','o','g'],        zh:'小狗',   emoji:'🐶', tip:'拼读音素 /d/（舌尖抵上齿轻发“得”）' },
+      { cat:'letter', wcat:'food',   code:'E e', letterName:'E', phoneme:'eh',   word:'egg',      parts:['e','gg'],           zh:'鸡蛋',   emoji:'🥚', tip:'拼读音素 /e/（嘴角微拉短促“诶”）' },
+      { cat:'letter', wcat:'animal', code:'F f', letterName:'F', phoneme:'fff',  word:'fish',     parts:['f','i','sh'],       zh:'小鱼',   emoji:'🐟', tip:'拼读音素 /f/（上牙轻咬下唇吹气）' },
+      { cat:'letter', wcat:'animal', code:'G g', letterName:'G', phoneme:'guh',  word:'goat',     parts:['g','oa','t'],       zh:'山羊',   emoji:'🐐', tip:'拼读音素 /g/（声带振动轻发“哥”）' },
+      { cat:'letter', wcat:'daily',  code:'H h', letterName:'H', phoneme:'hhh',  word:'hat',      parts:['h','a','t'],        zh:'帽子',   emoji:'👒', tip:'拼读音素 /h/（轻轻哈气声）' },
+      { cat:'letter', wcat:'daily',  code:'I i', letterName:'I', phoneme:'ih',   word:'igloo',    parts:['i','g','loo'],      zh:'冰屋',   emoji:'🧊', tip:'拼读音素 /ɪ/（短促轻快的“衣”）' },
+      { cat:'letter', wcat:'food',   code:'J j', letterName:'J', phoneme:'juh',  word:'juice',    parts:['j','ui','ce'],      zh:'果汁',   emoji:'🧃', tip:'拼读音素 /dʒ/（类似“知”的浊音）' },
+      { cat:'letter', wcat:'daily',  code:'K k', letterName:'K', phoneme:'kuh',  word:'kite',     parts:['k','i','te'],       zh:'风筝',   emoji:'🪁', tip:'拼读音素 /k/（清脆轻发“克”）' },
+      { cat:'letter', wcat:'animal', code:'L l', letterName:'L', phoneme:'lll',  word:'lion',     parts:['l','i','on'],       zh:'狮子',   emoji:'🦁', tip:'拼读音素 /l/（舌尖顶住上牙龈“勒”）' },
+      { cat:'letter', wcat:'food',   code:'M m', letterName:'M', phoneme:'mmm',  word:'milk',     parts:['m','i','l','k'],    zh:'牛奶',   emoji:'🥛', tip:'拼读音素 /m/（闭嘴鼻音“嗯”）' },
+      { cat:'letter', wcat:'daily',  code:'N n', letterName:'N', phoneme:'nnn',  word:'nest',     parts:['n','e','st'],       zh:'鸟窝',   emoji:'🪺', tip:'拼读音素 /n/（舌尖抵上齿龈鼻音）' },
+      { cat:'letter', wcat:'food',   code:'O o', letterName:'O', phoneme:'ah',   word:'orange',   parts:['o','r','ange'],     zh:'橙子',   emoji:'🍊', tip:'拼读音素 /ɑ/（圆嘴张大发“啊”）' },
+      { cat:'letter', wcat:'animal', code:'P p', letterName:'P', phoneme:'puh',  word:'pig',      parts:['p','i','g'],        zh:'小猪',   emoji:'🐷', tip:'拼读音素 /p/（双唇喷气轻发“泼”）' },
+      { cat:'letter', wcat:'daily',  code:'Q q', letterName:'Q', phoneme:'kwuh', word:'queen',    parts:['qu','ee','n'],      zh:'女王',   emoji:'👑', tip:'拼读音素 /kw/（“克+乌”连读）' },
+      { cat:'letter', wcat:'animal', code:'R r', letterName:'R', phoneme:'rrr',  word:'rabbit',   parts:['r','a','bb','it'],  zh:'兔子',   emoji:'🐰', tip:'拼读音素 /r/（舌尖卷起不碰上颚）' },
+      { cat:'letter', wcat:'daily',  code:'S s', letterName:'S', phoneme:'sss',  word:'sun',      parts:['s','u','n'],        zh:'太阳',   emoji:'☀️', tip:'拼读音素 /s/（像小蛇“嘶嘶”吹气）' },
+      { cat:'letter', wcat:'animal', code:'T t', letterName:'T', phoneme:'tuh',  word:'tiger',    parts:['t','i','g','er'],   zh:'老虎',   emoji:'🐯', tip:'拼读音素 /t/（舌尖轻弹发“特”）' },
+      { cat:'letter', wcat:'daily',  code:'U u', letterName:'U', phoneme:'uh',   word:'umbrella', parts:['u','m','br','ella'],zh:'雨伞',   emoji:'☂️', tip:'拼读音素 /ʌ/（放松自然发“啊”）' },
+      { cat:'letter', wcat:'daily',  code:'V v', letterName:'V', phoneme:'vvv',  word:'van',      parts:['v','a','n'],        zh:'面包车', emoji:'🚐', tip:'拼读音素 /v/（上牙咬下唇声带震动）' },
+      { cat:'letter', wcat:'daily',  code:'W w', letterName:'W', phoneme:'wuh',  word:'watch',    parts:['w','a','tch'],      zh:'手表',   emoji:'⌚', tip:'拼读音素 /w/（嘴唇圆圆发“乌”）' },
+      { cat:'letter', wcat:'daily',  code:'X x', letterName:'X', phoneme:'ks',   word:'box',      parts:['b','o','x'],        zh:'盒子',   emoji:'📦', tip:'拼读音素 /ks/（“克+嘶”连读）' },
+      { cat:'letter', wcat:'daily',  code:'Y y', letterName:'Y', phoneme:'yuh',  word:'yo-yo',    parts:['y','o','y','o'],    zh:'溜溜球', emoji:'🪀', tip:'拼读音素 /j/（像“呀”的开头音）' },
+      { cat:'letter', wcat:'animal', code:'Z z', letterName:'Z', phoneme:'zzz',  word:'zebra',    parts:['z','e','br','a'],   zh:'斑马',   emoji:'🦓', tip:'拼读音素 /z/（像小蜜蜂振动发声）' },
 
       // === 短元音 [5] ===
-      { cat:'short', wcat:'animal', code:'a', say:'ah', word:'ant',  parts:['a','nt'],    zh:'蚂蚁', emoji:'🐜', tip:'短元音 /æ/ 嘴巴张大' },
-      { cat:'short', wcat:'daily',  code:'e', say:'eh', word:'bed',  parts:['b','e','d'], zh:'小床', emoji:'🛏️', tip:'短元音 /e/ 扁嘴微笑' },
-      { cat:'short', wcat:'animal', code:'i', say:'ih', word:'pig',  parts:['p','i','g'], zh:'小猪', emoji:'🐷', tip:'短元音 /ɪ/ 短促“衣”' },
-      { cat:'short', wcat:'animal', code:'o', say:'ah', word:'fox',  parts:['f','o','x'], zh:'狐狸', emoji:'🦊', tip:'短元音 /ɑ/ 圆嘴张开' },
-      { cat:'short', wcat:'daily',  code:'u', say:'uh', word:'cup',  parts:['c','u','p'], zh:'杯子', emoji:'🥤', tip:'短元音 /ʌ/ 放松发“啊”' },
+      { cat:'short', wcat:'animal', code:'a', letterName:'A', phoneme:'a',  word:'ant', parts:['a','nt'],    zh:'蚂蚁', emoji:'🐜', tip:'短元音 /æ/（张大嘴短促发“啊”）' },
+      { cat:'short', wcat:'daily',  code:'e', letterName:'E', phoneme:'eh', word:'bed', parts:['b','e','d'], zh:'小床', emoji:'🛏️', tip:'短元音 /e/（扁嘴微笑短促发声）' },
+      { cat:'short', wcat:'animal', code:'i', letterName:'I', phoneme:'ih', word:'pig', parts:['p','i','g'], zh:'小猪', emoji:'🐷', tip:'短元音 /ɪ/（短促轻快的“衣”）' },
+      { cat:'short', wcat:'animal', code:'o', letterName:'O', phoneme:'ah', word:'fox', parts:['f','o','x'], zh:'狐狸', emoji:'🦊', tip:'短元音 /ɑ/（嘴巴张开短促“啊”）' },
+      { cat:'short', wcat:'daily',  code:'u', letterName:'U', phoneme:'uh', word:'cup', parts:['c','u','p'], zh:'杯子', emoji:'🥤', tip:'短元音 /ʌ/（放松喉咙短促“啊”）' },
 
       // === 长元音 [4] ===
-      { cat:'long', wcat:'food',  code:'a_e', say:'ay',  word:'cake', parts:['c','a','ke'], zh:'蛋糕',   emoji:'🎂', tip:'魔法E让A读本身音 /eɪ/' },
-      { cat:'long', wcat:'daily', code:'i_e', say:'eye', word:'bike', parts:['b','i','ke'], zh:'自行车', emoji:'🚲', tip:'魔法E让I读本身音 /aɪ/' },
-      { cat:'long', wcat:'daily', code:'o_e', say:'oh',  word:'bone', parts:['b','o','ne'], zh:'骨头',   emoji:'🦴', tip:'魔法E让O读本身音 /oʊ/' },
-      { cat:'long', wcat:'daily', code:'u_e', say:'you', word:'cube', parts:['c','u','be'], zh:'立方体', emoji:'🧊', tip:'魔法E让U读本身音 /juː/' },
+      { cat:'long', wcat:'food',  code:'a_e', letterName:'A', phoneme:'ay',  word:'cake', parts:['c','a','ke'], zh:'蛋糕',   emoji:'🎂', tip:'长元音 /eɪ/（发字母A本身音“诶”）' },
+      { cat:'long', wcat:'daily', code:'i_e', letterName:'I', phoneme:'eye', word:'bike', parts:['b','i','ke'], zh:'自行车', emoji:'🚲', tip:'长元音 /aɪ/（发字母I本身音“艾”）' },
+      { cat:'long', wcat:'daily', code:'o_e', letterName:'O', phoneme:'oh',  word:'bone', parts:['b','o','ne'], zh:'骨头',   emoji:'🦴', tip:'长元音 /oʊ/（发字母O本身音“欧”）' },
+      { cat:'long', wcat:'daily', code:'u_e', letterName:'U', phoneme:'you', word:'cube', parts:['c','u','be'], zh:'立方体', emoji:'🧊', tip:'长元音 /juː/（发字母U本身音“尤”）' },
 
       // === 辅音组合 [8] ===
-      { cat:'digraph', wcat:'animal', code:'sh',      say:'sh',  word:'sheep',  parts:['sh','ee','p'], zh:'绵羊',   emoji:'🐑', tip:'/ʃ/ 像“嘘——”的声音' },
-      { cat:'digraph', wcat:'food',   code:'ch',      say:'ch',  word:'cheese', parts:['ch','ee','se'],zh:'奶酪',   emoji:'🧀', tip:'/tʃ/ 像打喷嚏“阿嚏”' },
-      { cat:'digraph', wcat:'daily',  code:'th (清)', say:'th',  word:'three',  parts:['th','r','ee'], zh:'数字3',  emoji:'3️⃣', tip:'/θ/ 舌尖轻抵牙缝吹气' },
-      { cat:'digraph', wcat:'daily',  code:'th (浊)', say:'the', word:'mother', parts:['m','o','th','er'],zh:'妈妈',emoji:'👩', tip:'/ð/ 舌尖轻抵牙缝声带震动' },
-      { cat:'digraph', wcat:'daily',  code:'ph',      say:'f',   word:'phone',  parts:['ph','o','ne'], zh:'电话',   emoji:'📱', tip:'/f/ 和字母 F 发音一样' },
-      { cat:'digraph', wcat:'animal', code:'wh',      say:'w',   word:'whale',  parts:['wh','a','le'], zh:'鲸鱼',   emoji:'🐳', tip:'/w/ 圆嘴轻轻吹气' },
-      { cat:'digraph', wcat:'daily',  code:'ng',      say:'ing', word:'ring',   parts:['r','i','ng'],  zh:'戒指',   emoji:'💍', tip:'/ŋ/ 后鼻音“嗯”' },
-      { cat:'digraph', wcat:'animal', code:'ck',      say:'k',   word:'duck',   parts:['d','u','ck'],  zh:'鸭子',   emoji:'🦆', tip:'/k/ 两个字母只发一个“克”' },
+      { cat:'digraph', wcat:'animal', code:'sh',      letterName:'S H', phoneme:'shhh', word:'sheep',  parts:['sh','ee','p'],    zh:'绵羊',   emoji:'🐑', tip:'辅音组合 /ʃ/（“嘘——”安静吹气）' },
+      { cat:'digraph', wcat:'food',   code:'ch',      letterName:'C H', phoneme:'chuh', word:'cheese', parts:['ch','ee','se'],   zh:'奶酪',   emoji:'🧀', tip:'辅音组合 /tʃ/（“切/阿嚏”破擦音）' },
+      { cat:'digraph', wcat:'daily',  code:'th (清)', letterName:'T H', phoneme:'thhh', word:'three',  parts:['th','r','ee'],    zh:'数字3',  emoji:'3️⃣', tip:'清辅音 /θ/（舌尖放上下齿间吹气）' },
+      { cat:'digraph', wcat:'daily',  code:'th (浊)', letterName:'T H', phoneme:'thhh', word:'mother', parts:['m','o','th','er'],zh:'妈妈',   emoji:'👩', tip:'浊辅音 /ð/（舌尖放齿间声带震动）' },
+      { cat:'digraph', wcat:'daily',  code:'ph',      letterName:'P H', phoneme:'fff',  word:'phone',  parts:['ph','o','ne'],    zh:'电话',   emoji:'📱', tip:'辅音组合 /f/（等同于 F 的吹气音）' },
+      { cat:'digraph', wcat:'animal', code:'wh',      letterName:'W H', phoneme:'wuh',  word:'whale',  parts:['wh','a','le'],    zh:'鲸鱼',   emoji:'🐳', tip:'辅音组合 /w/（圆唇吹气发“乌”）' },
+      { cat:'digraph', wcat:'daily',  code:'ng',      letterName:'N G', phoneme:'ing',  word:'ring',   parts:['r','i','ng'],     zh:'戒指',   emoji:'💍', tip:'辅音组合 /ŋ/（后鼻音“嗯”）' },
+      { cat:'digraph', wcat:'animal', code:'ck',      letterName:'C K', phoneme:'kuh',  word:'duck',   parts:['d','u','ck'],     zh:'鸭子',   emoji:'🦆', tip:'辅音组合 /k/（词尾发一个短促“克”）' },
 
       // === 元音组合 [13] ===
-      { cat:'vteam', wcat:'animal', code:'ee',      say:'ee', word:'bee',    parts:['b','ee'],        zh:'蜜蜂', emoji:'🐝', tip:'/iː/ 微笑拉长发“衣”' },
-      { cat:'vteam', wcat:'food',   code:'ea',      say:'ee', word:'peach',  parts:['p','ea','ch'],   zh:'桃子', emoji:'🍑', tip:'/iː/ 和 ee 发音相同' },
-      { cat:'vteam', wcat:'daily',  code:'oo (长)', say:'oo', word:'moon',   parts:['m','oo','n'],    zh:'月亮', emoji:'🌙', tip:'/uː/ 圆嘴拉长发“呜”' },
-      { cat:'vteam', wcat:'daily',  code:'oo (短)', say:'uh', word:'book',   parts:['b','oo','k'],    zh:'书本', emoji:'📘', tip:'/ʊ/ 短促发“乌”' },
-      { cat:'vteam', wcat:'daily',  code:'ai',      say:'ay', word:'rain',   parts:['r','ai','n'],    zh:'下雨', emoji:'🌧️', tip:'/eɪ/ 两个元音走，前说话' },
-      { cat:'vteam', wcat:'daily',  code:'ay',      say:'ay', word:'day',    parts:['d','ay'],        zh:'白天', emoji:'🌤️', tip:'/eɪ/ 常在词尾发 A 音' },
-      { cat:'vteam', wcat:'daily',  code:'oa',      say:'oh', word:'boat',   parts:['b','oa','t'],    zh:'小船', emoji:'⛵', tip:'/oʊ/ 读字母 O 的名字' },
-      { cat:'vteam', wcat:'daily',  code:'ow',      say:'oh', word:'snow',   parts:['sn','ow'],       zh:'下雪', emoji:'❄️', tip:'/oʊ/ 或 /aʊ/ (cow 奶牛)' },
-      { cat:'vteam', wcat:'daily',  code:'ou',      say:'ow', word:'house',  parts:['h','ou','se'],   zh:'房子', emoji:'🏠', tip:'/aʊ/ 像痛呼“哎呦”' },
-      { cat:'vteam', wcat:'daily',  code:'oi',      say:'oy', word:'coin',   parts:['c','oi','n'],    zh:'硬币', emoji:'🪙', tip:'/ɔɪ/ 嘴型由圆变扁“哦衣”' },
-      { cat:'vteam', wcat:'daily',  code:'oy',      say:'oy', word:'boy',    parts:['b','oy'],        zh:'男孩', emoji:'👦', tip:'/ɔɪ/ 常出现在词尾' },
-      { cat:'vteam', wcat:'daily',  code:'au',      say:'aw', word:'autumn', parts:['au','t','u','m','n'],zh:'秋天',emoji:'🍂', tip:'/ɔː/ 圆嘴发“哦——”' },
-      { cat:'vteam', wcat:'animal', code:'aw',      say:'aw', word:'paw',    parts:['p','aw'],        zh:'小爪子',emoji:'🐾', tip:'/ɔː/ 和 au 发音相同' },
+      { cat:'vteam', wcat:'animal', code:'ee',      letterName:'double E', phoneme:'ee',  word:'bee',    parts:['b','ee'],          zh:'蜜蜂',   emoji:'🐝', tip:'元音组合 /iː/（微笑拉长发“衣——”）' },
+      { cat:'vteam', wcat:'food',   code:'ea',      letterName:'E A',      phoneme:'ee',  word:'peach',  parts:['p','ea','ch'],     zh:'桃子',   emoji:'🍑', tip:'元音组合 /iː/（与 ee 相同拉长“衣”）' },
+      { cat:'vteam', wcat:'daily',  code:'oo (长)', letterName:'double O', phoneme:'ooo', word:'moon',   parts:['m','oo','n'],      zh:'月亮',   emoji:'🌙', tip:'长元音 /uː/（圆嘴拉长发“呜——”）' },
+      { cat:'vteam', wcat:'daily',  code:'oo (短)', letterName:'double O', phoneme:'uh',  word:'book',   parts:['b','oo','k'],      zh:'书本',   emoji:'📘', tip:'短元音 /ʊ/（短促轻快发“乌”）' },
+      { cat:'vteam', wcat:'daily',  code:'ai',      letterName:'A I',      phoneme:'ay',  word:'rain',   parts:['r','ai','n'],      zh:'下雨',   emoji:'🌧️', tip:'元音组合 /eɪ/（发“诶”音）' },
+      { cat:'vteam', wcat:'daily',  code:'ay',      letterName:'A Y',      phoneme:'ay',  word:'day',    parts:['d','ay'],          zh:'白天',   emoji:'🌤️', tip:'元音组合 /eɪ/（常在词尾发“诶”）' },
+      { cat:'vteam', wcat:'daily',  code:'oa',      letterName:'O A',      phoneme:'oh',  word:'boat',   parts:['b','oa','t'],      zh:'小船',   emoji:'⛵', tip:'元音组合 /oʊ/（发“欧”音）' },
+      { cat:'vteam', wcat:'daily',  code:'ow',      letterName:'O W',      phoneme:'oh',  word:'snow',   parts:['sn','ow'],         zh:'下雪',   emoji:'❄️', tip:'元音组合 /oʊ/（“欧”音；亦可发 /aʊ/）' },
+      { cat:'vteam', wcat:'daily',  code:'ou',      letterName:'O U',      phoneme:'ow',  word:'house',  parts:['h','ou','se'],     zh:'房子',   emoji:'🏠', tip:'元音组合 /aʊ/（嘴型由大变小“奥”）' },
+      { cat:'vteam', wcat:'daily',  code:'oi',      letterName:'O I',      phoneme:'oy',  word:'coin',   parts:['c','oi','n'],      zh:'硬币',   emoji:'🪙', tip:'元音组合 /ɔɪ/（“哦+衣”滑动连读）' },
+      { cat:'vteam', wcat:'daily',  code:'oy',      letterName:'O Y',      phoneme:'oy',  word:'boy',    parts:['b','oy'],          zh:'男孩',   emoji:'👦', tip:'元音组合 /ɔɪ/（常在词尾发“哦衣”）' },
+      { cat:'vteam', wcat:'daily',  code:'au',      letterName:'A U',      phoneme:'aw',  word:'autumn', parts:['au','t','u','m','n'],zh:'秋天', emoji:'🍂', tip:'元音组合 /ɔː/（圆嘴发“哦——”）' },
+      { cat:'vteam', wcat:'animal', code:'aw',      letterName:'A W',      phoneme:'aw',  word:'paw',    parts:['p','aw'],          zh:'小爪子', emoji:'🐾', tip:'元音组合 /ɔː/（与 au 相同发“哦——”）' },
 
       // === R控制元音 [5] ===
-      { cat:'rctrl', wcat:'daily',  code:'ar', say:'ar', word:'car',    parts:['c','ar'],        zh:'小汽车', emoji:'🚗', tip:'/ɑːr/ 像海盗喊“阿——”' },
-      { cat:'rctrl', wcat:'daily',  code:'er', say:'er', word:'flower', parts:['fl','ow','er'],  zh:'花朵',   emoji:'🌸', tip:'/ər/ 轻轻卷舌发“儿”' },
-      { cat:'rctrl', wcat:'animal', code:'ir', say:'er', word:'bird',   parts:['b','ir','d'],    zh:'小鸟',   emoji:'🐦', tip:'/ɜːr/ 和 er 发音相同' },
-      { cat:'rctrl', wcat:'food',   code:'or', say:'or', word:'corn',   parts:['c','or','n'],    zh:'玉米',   emoji:'🌽', tip:'/ɔːr/ 圆嘴卷舌“哦儿”' },
-      { cat:'rctrl', wcat:'animal', code:'ur', say:'er', word:'turtle', parts:['t','ur','t','le'],zh:'乌龟',  emoji:'🐢', tip:'/ɜːr/ 和 ir/er 发音相同' },
+      { cat:'rctrl', wcat:'daily',  code:'ar', letterName:'A R', phoneme:'ar', word:'car',    parts:['c','ar'],       zh:'小汽车', emoji:'🚗', tip:'R控制元音 /ɑːr/（张嘴卷舌“阿儿”）' },
+      { cat:'rctrl', wcat:'daily',  code:'er', letterName:'E R', phoneme:'er', word:'flower', parts:['fl','ow','er'], zh:'花朵',   emoji:'🌸', tip:'R控制元音 /ər/（轻卷舌发“儿”）' },
+      { cat:'rctrl', wcat:'animal', code:'ir', letterName:'I R', phoneme:'er', word:'bird',   parts:['b','ir','d'],   zh:'小鸟',   emoji:'🐦', tip:'R控制元音 /ɜːr/（卷舌发“儿——”）' },
+      { cat:'rctrl', wcat:'food',   code:'or', letterName:'O R', phoneme:'or', word:'corn',   parts:['c','or','n'],   zh:'玉米',   emoji:'🌽', tip:'R控制元音 /ɔːr/（圆嘴卷舌“哦儿”）' },
+      { cat:'rctrl', wcat:'animal', code:'ur', letterName:'U R', phoneme:'er', word:'turtle', parts:['t','ur','t','le'],zh:'乌龟',  emoji:'🐢', tip:'R控制元音 /ɜːr/（卷舌发“儿——”）' },
 
       // === 辅音连缀 [23] ===
-      { cat:'blend', wcat:'daily',  code:'bl', say:'bl', word:'blue',    parts:['bl','ue'],         zh:'蓝色', emoji:'🔵', tip:'连读 /b/+/l/' },
-      { cat:'blend', wcat:'daily',  code:'cl', say:'cl', word:'clock',   parts:['cl','o','ck'],     zh:'闹钟', emoji:'⏰', tip:'连读 /k/+/l/' },
-      { cat:'blend', wcat:'daily',  code:'fl', say:'fl', word:'flag',    parts:['fl','a','g'],      zh:'旗子', emoji:'🚩', tip:'连读 /f/+/l/' },
-      { cat:'blend', wcat:'daily',  code:'gl', say:'gl', word:'glasses', parts:['gl','a','ss','es'],zh:'眼镜', emoji:'👓', tip:'连读 /g/+/l/' },
-      { cat:'blend', wcat:'daily',  code:'pl', say:'pl', word:'plane',   parts:['pl','a','ne'],     zh:'飞机', emoji:'✈️', tip:'连读 /p/+/l/' },
-      { cat:'blend', wcat:'daily',  code:'sl', say:'sl', word:'sleep',   parts:['sl','ee','p'],     zh:'睡觉', emoji:'😴', tip:'连读 /s/+/l/' },
-      { cat:'blend', wcat:'food',   code:'br', say:'br', word:'bread',   parts:['br','ea','d'],     zh:'面包', emoji:'🍞', tip:'连读 /b/+/r/' },
-      { cat:'blend', wcat:'animal', code:'cr', say:'cr', word:'crab',    parts:['cr','a','b'],      zh:'螃蟹', emoji:'🦀', tip:'连读 /k/+/r/' },
-      { cat:'blend', wcat:'daily',  code:'dr', say:'dr', word:'drum',    parts:['dr','u','m'],      zh:'小鼓', emoji:'🥁', tip:'连读 /d/+/r/' },
-      { cat:'blend', wcat:'animal', code:'fr', say:'fr', word:'frog',    parts:['fr','o','g'],      zh:'青蛙', emoji:'🐸', tip:'连读 /f/+/r/' },
-      { cat:'blend', wcat:'food',   code:'gr', say:'gr', word:'grape',   parts:['gr','a','pe'],     zh:'葡萄', emoji:'🍇', tip:'连读 /g/+/r/' },
-      { cat:'blend', wcat:'daily',  code:'pr', say:'pr', word:'present', parts:['pr','e','s','e','nt'],zh:'礼物',emoji:'🎁', tip:'连读 /p/+/r/' },
-      { cat:'blend', wcat:'daily',  code:'tr', say:'tr', word:'tree',    parts:['tr','ee'],         zh:'大树', emoji:'🌳', tip:'连读 /t/+/r/' },
-      { cat:'blend', wcat:'daily',  code:'sc', say:'sk', word:'scarf',   parts:['sc','ar','f'],     zh:'围巾', emoji:'🧣', tip:'连读 /s/+/k/' },
-      { cat:'blend', wcat:'daily',  code:'sk', say:'sk', word:'skirt',   parts:['sk','ir','t'],     zh:'裙子', emoji:'👗', tip:'连读 /s/+/k/' },
-      { cat:'blend', wcat:'daily',  code:'sm', say:'sm', word:'smile',   parts:['sm','i','le'],     zh:'微笑', emoji:'😊', tip:'连读 /s/+/m/' },
-      { cat:'blend', wcat:'animal', code:'sn', say:'sn', word:'snail',   parts:['sn','ai','l'],     zh:'蜗牛', emoji:'🐌', tip:'连读 /s/+/n/' },
-      { cat:'blend', wcat:'daily',  code:'sp', say:'sp', word:'spoon',   parts:['sp','oo','n'],     zh:'勺子', emoji:'🥄', tip:'连读 /s/+/p/' },
-      { cat:'blend', wcat:'daily',  code:'st', say:'st', word:'star',    parts:['st','ar'],         zh:'星星', emoji:'⭐', tip:'连读 /s/+/t/' },
-      { cat:'blend', wcat:'animal', code:'sw', say:'sw', word:'swan',    parts:['sw','a','n'],      zh:'天鹅', emoji:'🦢', tip:'连读 /s/+/w/' },
-      { cat:'blend', wcat:'daily',  code:'tw', say:'tw', word:'twenty',  parts:['tw','e','n','t','y'],zh:'20', emoji:'2️⃣', tip:'连读 /t/+/w/' },
-      { cat:'blend', wcat:'daily',  code:'nd', say:'nd', word:'hand',    parts:['h','a','nd'],      zh:'小手', emoji:'✋', tip:'词尾连读 /n/+/d/' },
-      { cat:'blend', wcat:'daily',  code:'nt', say:'nt', word:'tent',    parts:['t','e','nt'],      zh:'帐篷', emoji:'⛺', tip:'词尾连读 /n/+/t/' }
+      { cat:'blend', wcat:'daily',  code:'bl', letterName:'B L', phoneme:'bluh',  word:'blue',    parts:['bl','ue'],         zh:'蓝色', emoji:'🔵', tip:'连缀 /b/+/l/ 快速滑向“勒”' },
+      { cat:'blend', wcat:'daily',  code:'cl', letterName:'C L', phoneme:'kluh',  word:'clock',   parts:['cl','o','ck'],     zh:'闹钟', emoji:'⏰', tip:'连缀 /k/+/l/ 快速滑向“勒”' },
+      { cat:'blend', wcat:'daily',  code:'fl', letterName:'F L', phoneme:'fluh',  word:'flag',    parts:['fl','a','g'],      zh:'旗子', emoji:'🚩', tip:'连缀 /f/+/l/ 吹气滑向“勒”' },
+      { cat:'blend', wcat:'daily',  code:'gl', letterName:'G L', phoneme:'gluh',  word:'glasses', parts:['gl','a','ss','es'],zh:'眼镜', emoji:'👓', tip:'连缀 /g/+/l/ 浊音滑向“勒”' },
+      { cat:'blend', wcat:'daily',  code:'pl', letterName:'P L', phoneme:'pluh',  word:'plane',   parts:['pl','a','ne'],     zh:'飞机', emoji:'✈️', tip:'连缀 /p/+/l/ 送气滑向“勒”' },
+      { cat:'blend', wcat:'daily',  code:'sl', letterName:'S L', phoneme:'sluh',  word:'sleep',   parts:['sl','ee','p'],     zh:'睡觉', emoji:'😴', tip:'连缀 /s/+/l/ “嘶”滑向“勒”' },
+      { cat:'blend', wcat:'food',   code:'br', letterName:'B R', phoneme:'bruh',  word:'bread',   parts:['br','ea','d'],     zh:'面包', emoji:'🍞', tip:'连缀 /b/+/r/ “啵”滑向卷舌“儿”' },
+      { cat:'blend', wcat:'animal', code:'cr', letterName:'C R', phoneme:'kruh',  word:'crab',    parts:['cr','a','b'],      zh:'螃蟹', emoji:'🦀', tip:'连缀 /k/+/r/ “克”滑向卷舌“儿”' },
+      { cat:'blend', wcat:'daily',  code:'dr', letterName:'D R', phoneme:'druh',  word:'drum',    parts:['dr','u','m'],      zh:'小鼓', emoji:'🥁', tip:'连缀 /d/+/r/ “得”滑向卷舌“儿”' },
+      { cat:'blend', wcat:'animal', code:'fr', letterName:'F R', phoneme:'fruhh', word:'frog',    parts:['fr','o','g'],      zh:'青蛙', emoji:'🐸', tip:'连缀 /f/+/r/ 吹气滑向卷舌“儿”' },
+      { cat:'blend', wcat:'food',   code:'gr', letterName:'G R', phoneme:'gruh',  word:'grape',   parts:['gr','a','pe'],     zh:'葡萄', emoji:'🍇', tip:'连缀 /g/+/r/ “哥”滑向卷舌“儿”' },
+      { cat:'blend', wcat:'daily',  code:'pr', letterName:'P R', phoneme:'pruh',  word:'present', parts:['pr','e','s','e','nt'],zh:'礼物',emoji:'🎁', tip:'连缀 /p/+/r/ “泼”滑向卷舌“儿”' },
+      { cat:'blend', wcat:'daily',  code:'tr', letterName:'T R', phoneme:'truh',  word:'tree',    parts:['tr','ee'],         zh:'大树', emoji:'🌳', tip:'连缀 /t/+/r/ “特”滑向卷舌“儿”' },
+      { cat:'blend', wcat:'daily',  code:'sc', letterName:'S C', phoneme:'skuh',  word:'scarf',   parts:['sc','ar','f'],     zh:'围巾', emoji:'🧣', tip:'连缀 /s/+/k/ “嘶+克”连读' },
+      { cat:'blend', wcat:'daily',  code:'sk', letterName:'S K', phoneme:'skuh',  word:'skirt',   parts:['sk','ir','t'],     zh:'裙子', emoji:'👗', tip:'连缀 /s/+/k/ “嘶+克”连读' },
+      { cat:'blend', wcat:'daily',  code:'sm', letterName:'S M', phoneme:'smuh',  word:'smile',   parts:['sm','i','le'],     zh:'微笑', emoji:'😊', tip:'连缀 /s/+/m/ “嘶+嗯”连读' },
+      { cat:'blend', wcat:'animal', code:'sn', letterName:'S N', phoneme:'snuh',  word:'snail',   parts:['sn','ai','l'],     zh:'蜗牛', emoji:'🐌', tip:'连缀 /s/+/n/ “嘶+嗯”连读' },
+      { cat:'blend', wcat:'daily',  code:'sp', letterName:'S P', phoneme:'spuh',  word:'spoon',   parts:['sp','oo','n'],     zh:'勺子', emoji:'🥄', tip:'连缀 /s/+/p/ “嘶+泼”连读' },
+      { cat:'blend', wcat:'daily',  code:'st', letterName:'S T', phoneme:'stuh',  word:'star',    parts:['st','ar'],         zh:'星星', emoji:'⭐', tip:'连缀 /s/+/t/ “嘶+特”连读' },
+      { cat:'blend', wcat:'animal', code:'sw', letterName:'S W', phoneme:'swuh',  word:'swan',    parts:['sw','a','n'],      zh:'天鹅', emoji:'🦢', tip:'连缀 /s/+/w/ “嘶+乌”连读' },
+      { cat:'blend', wcat:'daily',  code:'tw', letterName:'T W', phoneme:'twuh',  word:'twenty',  parts:['tw','e','n','t','y'],zh:'20', emoji:'2️⃣', tip:'连缀 /t/+/w/ “特+乌”连读' },
+      { cat:'blend', wcat:'daily',  code:'nd', letterName:'N D', phoneme:'nd',    word:'hand',    parts:['h','a','nd'],      zh:'小手', emoji:'✋', tip:'词尾连缀 /n/+/d/ 鼻音滑向“得”' },
+      { cat:'blend', wcat:'daily',  code:'nt', letterName:'N T', phoneme:'nt',    word:'tent',    parts:['t','e','nt'],      zh:'帐篷', emoji:'⛺', tip:'词尾连缀 /n/+/t/ 鼻音滑向“特”' }
     ];
 
-    // 自动去重构建覆盖全部 84 个 phonics 的拼读词库
     const WORD_BANK = PHONICS_84.map(item => ({
       parts: item.parts,
       word: item.word,
@@ -510,13 +558,13 @@
     let wordIndex = 0;
     let currentQuizAnswer = null;
 
-    function speak(text, rate = 0.82) {
+    function speak(text, rate = 0.8) {
       if (!('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = 'en-US';
       utter.rate = rate;
-      utter.pitch = 1.08;
+      utter.pitch = 1.05;
       window.speechSynthesis.speak(utter);
     }
 
@@ -531,6 +579,16 @@
       document.getElementById(id).classList.add('active');
       btn.classList.add('active');
       if (id === 'quiz') setupQuiz();
+    }
+
+    // 听拼读音素 + 例词
+    function speakPhonicsSound() {
+      speak(`${currentItem.phoneme}, ${currentItem.phoneme}, ${currentItem.word}`, 0.78);
+    }
+
+    // 听字母本身音（仅用于对照区分）
+    function speakLetterName() {
+      speak(`Letter ${currentItem.letterName}`, 0.85);
     }
 
     function jumpToBlend() {
@@ -579,15 +637,11 @@
           document.getElementById('spotCat').textContent = CAT_META[item.cat].label;
           document.getElementById('spotCode').textContent = item.code;
           document.getElementById('spotWord').textContent = `${item.word} (${item.zh})`;
-          document.getElementById('spotTip').textContent = `发音提示：${item.tip}`;
-          speakCurrent();
+          document.getElementById('spotTip').textContent = item.tip;
+          speakPhonicsSound();
         };
         grid.appendChild(div);
       });
-    }
-
-    function speakCurrent() {
-      speak(`${currentItem.say}. ${currentItem.word}`, 0.8);
     }
 
     function filterWords(cat, btn) {
@@ -613,7 +667,7 @@
         b.onclick = () => {
           b.classList.add('bounce');
           setTimeout(() => b.classList.remove('bounce'), 300);
-          speak(part, 0.72);
+          speak(toPhonicsSpeech(part), 0.72);
         };
         stage.appendChild(b);
       });
@@ -626,16 +680,16 @@
       item.parts.forEach((part, idx) => {
         setTimeout(() => {
           blocks[idx].classList.add('bounce');
-          speak(part, 0.72);
+          speak(toPhonicsSpeech(part), 0.72);
           setTimeout(() => blocks[idx].classList.remove('bounce'), 350);
         }, delay);
-        delay += 600;
+        delay += 620;
       });
       setTimeout(() => {
         blocks.forEach(b => b.classList.add('bounce'));
         speak(item.word, 0.85);
         setTimeout(() => blocks.forEach(b => b.classList.remove('bounce')), 450);
-      }, delay + 250);
+      }, delay + 280);
     }
 
     function prevWord() {
